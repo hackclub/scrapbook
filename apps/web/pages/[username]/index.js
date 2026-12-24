@@ -15,7 +15,6 @@ import AudioPlayer from '../../components/audio-player'
 import ExamplePosts from '../../components/example-posts'
 import { externalUrl } from '../../lib/external-url'
 import FourOhFour from '../404'
-import { exclude } from '../api/posts'
 import { getPosts, getProfile } from '../api/users/[username]/index'
 
 const HOST =
@@ -231,7 +230,8 @@ const fetcher = url => fetch(url).then(r => r.json())
 const Page = ({ username = '', router = {}, initialData = {} }) => {
   const { data, error } = useSWR(`/api/users/${username}/`, fetcher, {
     fallbackData: initialData,
-    refreshInterval: 5000
+    refreshInterval: 60000,
+    revalidateOnMount: false
   })
   if (error && !data) {
     return <Message text="Error" color1="orange" color2="pink" />
@@ -286,11 +286,7 @@ export default UserPage
 
 export const getServerSideProps = async ({ params }) => {
   if (params.username?.length < 2) return { notFound: true }
-  const profile = exclude(await getProfile(params.username), [
-    'slackID',
-    'email',
-    'emailVerified'
-  ])
+  const profile = await getProfile(params.username)
   if (!profile || !profile?.username) return { notFound: true }
   try {
     const posts = await getPosts(profile)

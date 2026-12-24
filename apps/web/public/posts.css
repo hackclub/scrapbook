@@ -1,5 +1,6 @@
 .posts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-gap: 1px;
   border-radius: 16px;
   overflow: hidden;
@@ -145,6 +146,18 @@ a.post-text-mention {
   align-items: center;
   margin-top: 16px;
 }
+
+.post-attachments[data-count='3'],
+.post-attachments-many:has(> :nth-child(5)) {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.post-attachments-many a.post-attachment img,
+.post-attachments-many video.post-attachment {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
 .post-attachment {
   border-radius: 6px;
   overflow: hidden;
@@ -176,10 +189,9 @@ video.post-attachment {
   max-height: 384px;
 }
 
-video.post-attachment,
 audio.post-attachment,
-a.post-attachment:first-child:last-child {
-  grid-column: span 2;
+.post-attachment:only-child {
+  grid-column: 1 / -1;
 }
 
 video.post-attachment {
@@ -253,18 +265,57 @@ video.post-attachment {
   text-decoration: underline;
 }
 
-.post-report-form {
-  margin-top: 12px;
+.report-dialog {
+  width: min(420px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: var(--colors-text);
+  background-color: var(--colors-elevated);
 }
 
-.post-report-form textarea {
+.report-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+.report-dialog form {
+  padding: 24px;
+}
+
+.report-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.report-dialog textarea {
   display: block;
-  width: 100%;
-  margin: 4px 0 8px;
+  resize: vertical;
+  background-color: var(--colors-background);
 }
 
-.post-report-form button {
-  margin-right: 12px;
+.report-dialog textarea::placeholder {
+  color: var(--colors-muted);
+}
+
+.report-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.report-dialog .post-report {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 16px;
+}
+
+.load-more {
+  display: flex !important;
+  margin: 24px auto 48px !important;
 }
 
 .reports h2 {

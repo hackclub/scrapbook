@@ -121,6 +121,11 @@ model Updates {
   emojiReactions   EmojiReactions[]
   Accounts         Accounts?        @relation("updates", fields: [accountsID], references: [id])
   SlackAccounts    Accounts?        @relation("slackUpdates", fields: [accountsSlackID], references: [slackID])
+
+  @@index([postTime])
+  @@index([accountsID])
+  @@index([accountsSlackID])
+  @@index([messageTimestamp])
 }
 
 model EmojiType {
@@ -137,6 +142,9 @@ model EmojiReactions {
   updatedAt     DateTime   @default(now()) @map("created_at")
   EmojiType     EmojiType? @relation(fields: [emojiTypeName], references: [name])
   update        Updates?   @relation(fields: [updateId], references: [id])
+
+  @@index([updateId])
+  @@index([emojiTypeName])
 }
 
 model ClubMember {
