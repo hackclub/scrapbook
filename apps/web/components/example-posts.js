@@ -5,7 +5,9 @@ let posts = [
     key="cambrian"
     text="The Cambrian explosion of life on Earth."
     postedAt="530M yrs ago"
-    attachments={['https://cloud-lp0r5yk68.vercel.app/proteinlikes.png']}
+    attachments={[
+      'https://scrapbook.hackclub-assets.com/cdn/cloud-lp0r5yk68/proteinlikes.png'
+    ]}
     profile
     muted={0.625}
   />,
@@ -29,7 +31,7 @@ const ExamplePosts = (club = false) => {
           text="Your club's adventure begins."
           postedAt="Today"
           attachments={[
-            'https://cloud-frsxs88gv-hack-club-bot.vercel.app/0frame_1__3_.png'
+            'https://scrapbook.hackclub-assets.com/cdn/cloud-frsxs88gv-hack-club-bot/0frame_1__3_.png'
           ]}
           profile
           muted={0.8}
