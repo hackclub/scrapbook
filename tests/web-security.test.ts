@@ -531,3 +531,16 @@ test('deleting a post removes its videos but not files of other people', async (
     { attachments: [base + 'me/a.mp4'], muxAssetIDs: ['video'] }
   ])
 })
+
+test('posts by banned accounts are left out of every feed', async () => {
+  const { getRawPosts } = await import('../apps/web/pages/api/posts')
+  database.accounts.findMany.mockResolvedValueOnce([{ id: 'banned' }])
+  database.updates.findMany.mockClear()
+  await getRawPosts(10, { where: { accountsID: 'banned' } })
+  expect(database.updates.findMany.mock.calls[0][0].where).toEqual({
+    AND: [
+      { accountsID: { not: null, notIn: ['banned'] } },
+      { accountsID: 'banned' }
+    ]
+  })
+})

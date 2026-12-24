@@ -21,6 +21,11 @@ const isBrokenMediaURL = value =>
   /(?:^|[-_/])undefined(?:$|[./?])/i.test(value)
 
 export const getRawPosts = async (max = null, params = {}, api = false) => {
+  // joining every post to its author to check this is far slower
+  const banned = await prisma.accounts.findMany({
+    where: { bannedAt: { not: null } },
+    select: { id: true }
+  })
   const opts = {
     orderBy: {
       postTime: 'desc'
@@ -34,8 +39,10 @@ export const getRawPosts = async (max = null, params = {}, api = false) => {
     },
     ...params,
     where: {
-      Accounts: { is: { bannedAt: null } },
-      ...params?.where
+      AND: [
+        { accountsID: { not: null, notIn: banned.map(({ id }) => id) } },
+        params?.where ?? {}
+      ]
     }
   }
   opts.take = postLimit(max)
