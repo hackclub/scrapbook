@@ -3,8 +3,7 @@ import * as emoji from "node-emoji";
 import { getUserRecord } from "./users.js";
 import { app } from "../app.js";
 import { v4 as uuidv4 } from "uuid";
-import { Upload } from "@aws-sdk/lib-storage";
-import S3 from "./s3.js";
+import { uploadFile } from "./s3.js";
 import { publicFetch } from "./public-fetch.js";
 
 const replaceEmoji = (str) => emoji.emojify(str.replace(/::(.*):/, ":"));
@@ -106,25 +105,8 @@ export async function getPageContent(page) {
   return content;
 }
 
-async function uploadImageToS3(filename, blob) {
-  let formData = new FormData();
-  formData.append("file", blob, {
-    filename,
-    knownLength: blob.size,
-  });
-
-  const uploads = new Upload({
-    client: S3,
-    params: {
-      Bucket: "scrapbook-into-the-redwoods",
-      Key: `${uuidv4()}-${filename}`,
-      Body: blob,
-    },
-  });
-
-  const uploadedImage = await uploads.done();
-  return uploadedImage.Location;
-}
+const uploadImageToS3 = (filename, blob) =>
+  uploadFile(`${uuidv4()}-${filename}`, blob, blob.type);
 
 export async function getAndUploadOgImage(url) {
   const file = await publicFetch(url, 20 * 1024 * 1024);

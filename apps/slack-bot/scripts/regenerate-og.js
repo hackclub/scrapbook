@@ -1,6 +1,5 @@
-import { Upload } from "@aws-sdk/lib-storage";
 import { v4 as uuidv4 } from "uuid";
-import S3 from "../src/lib/s3.js";
+import { uploadFile } from "../src/lib/s3.js";
 import prisma from "../src/lib/prisma.js";
 
 export const getUrlFromString = (str) => {
@@ -47,25 +46,8 @@ export async function getPageContent(page) {
   return content;
 }
 
-async function uploadImageToS3(filename, blob) {
-  let formData = new FormData();
-  formData.append("file", blob, {
-    filename,
-    knownLength: blob.size,
-  });
-
-  const uploads = new Upload({
-    client: S3,
-    params: {
-      Bucket: "scrapbook-into-the-redwoods",
-      Key: `${uuidv4()}-${filename}`,
-      Body: blob,
-    },
-  });
-
-  const uploadedImage = await uploads.done();
-  return uploadedImage.Location;
-}
+const uploadImageToS3 = (filename, blob) =>
+  uploadFile(`${uuidv4()}-${filename}`, blob, blob.type);
 
 export async function getAndUploadOgImage(url) {
   const file = await fetch(url);

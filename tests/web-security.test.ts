@@ -237,12 +237,12 @@ for (const body of [
   })
 
 test('attachment cleanup cannot delete another user or legacy object', () => {
-  const base = 'https://scrapbook-into-the-redwoods.s3.amazonaws.com/'
+  const base = 'https://scrapbook.hackclub-assets.com/'
   expect(ownedUploadKey(base + 'web/me/file.png', 'me')).toBe('web/me/file.png')
   for (const url of [
     base + 'web/victim/file.png',
     base + 'legacy.png',
-    'https://amazonaws.com.attacker.test/web/me/file.png',
+    'https://scrapbook.hackclub-assets.com.attacker.test/web/me/file.png',
     base + 'web/me/%2e%2e/victim.png'
   ]) {
     expect(ownedUploadKey(url, 'me')).toBeNull()

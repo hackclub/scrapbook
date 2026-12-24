@@ -63,11 +63,7 @@ let nextConfig = withMDX({
       },
       {
         protocol: 'https',
-        hostname: 'scrapbook-into-the-redwoods.s3.amazonaws.com'
-      },
-      {
-        protocol: 'https',
-        hostname: 'scrapbook-into-the-redwoods.s3.us-east-1.amazonaws.com'
+        hostname: 'scrapbook.hackclub-assets.com'
       },
       {
         protocol: 'https',

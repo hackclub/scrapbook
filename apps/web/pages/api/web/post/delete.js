@@ -1,6 +1,6 @@
 import { requireServerAuthSession } from '../../../../lib/auth-session'
 import prisma from '../../../../lib/prisma'
-import s3 from '../../../../lib/s3'
+import s3, { BUCKET } from '../../../../lib/s3'
 import { DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { ownedUploadKey } from '../../../../lib/uploads'
 
@@ -70,7 +70,7 @@ export default async (req, res) => {
       // console.log("s3 item key", s3ItemKey);
       await s3.send(
         new DeleteObjectCommand({
-          Bucket: 'scrapbook-into-the-redwoods',
+          Bucket: BUCKET,
           Key: s3ItemKey
         })
       )

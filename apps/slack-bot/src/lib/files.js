@@ -1,5 +1,4 @@
-import S3 from "./s3.js";
-import { Upload } from "@aws-sdk/lib-storage";
+import { uploadFile } from "./s3.js";
 import Mux from "@mux/ts";
 import { app } from "../app.js";
 import { postEphemeral } from "./slack.js";
@@ -56,6 +55,7 @@ export const getPublicFileUrl = async (urlPrivate, channel, user) => {
   });
   let blob = await file.blob();
   let mediaStream = blob.stream();
+  let contentType = blob.type;
   if (blob.type === "image/heic") {
     const blobArrayBuffer = Buffer.from(await blob.arrayBuffer());
     // convert the image buffer into a jpeg image
@@ -67,7 +67,8 @@ export const getPublicFileUrl = async (urlPrivate, channel, user) => {
     // create a readable stream for upload
     mediaStream = stream.Readable.from(outBuffer);
 
-    fileName = `./${uuidv4()}.jpeg`;
+    fileName = `${uuidv4()}.jpeg`;
+    contentType = "image/jpeg";
   }
   if (blob.size === 19) {
     const publicFile = app.client.files.sharedPublicURL({
@@ -111,18 +112,14 @@ export const getPublicFileUrl = async (urlPrivate, channel, user) => {
     };
   }
 
-  const uploads = new Upload({
-    client: S3,
-    params: {
-      Bucket: "scrapbook-into-the-redwoods",
-      Key: `${uuidv4()}-${fileName}`,
-      Body: mediaStream,
-    },
-  });
-  const uploadedImage = await uploads.done();
+  const url = await uploadFile(
+    `${uuidv4()}-${fileName}`,
+    mediaStream,
+    contentType,
+  );
 
   return {
-    url: uploadedImage.Location,
+    url,
     muxId: null,
     muxPlaybackId: null,
   };

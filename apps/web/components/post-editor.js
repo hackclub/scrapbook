@@ -46,7 +46,7 @@ export const PostEditor = ({ closed, setPostOpen, session }) => {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' }
                   })
-                  const { signedUrl } = await response.json()
+                  const { signedUrl, url } = await response.json()
                   if (!response.ok || !signedUrl) {
                     throw new Error('Failed to get upload URL')
                   }
@@ -54,12 +54,13 @@ export const PostEditor = ({ closed, setPostOpen, session }) => {
                   // file blob
                   const blob = new Blob([fileData], { type: file.type })
 
-                  await fetch(signedUrl, {
+                  const upload = await fetch(signedUrl, {
                     method: 'PUT',
                     body: blob
                   })
+                  if (!upload.ok) throw new Error('Upload failed')
 
-                  resolve(signedUrl.split('?')[0])
+                  resolve(url)
                 } catch (e) {
                   reject(e)
                 }
