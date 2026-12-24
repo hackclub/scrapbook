@@ -41,6 +41,7 @@ export const PostEditor = ({ closed, setPostOpen, session }) => {
                   )
                   presignedUrl.searchParams.set('filename', file.name)
                   presignedUrl.searchParams.set('filetype', file.type)
+                  presignedUrl.searchParams.set('size', file.size)
 
                   const response = await fetch(presignedUrl.toString(), {
                     method: 'POST',

@@ -1,7 +1,6 @@
 import { requireServerAuthSession } from '../../../../lib/auth-session'
 import prisma from '../../../../lib/prisma'
-import s3, { BUCKET } from '../../../../lib/s3'
-import { DeleteObjectCommand } from '@aws-sdk/client-s3'
+import { deletePostFiles } from '../../../../lib/post-files'
 import { ownedUploadKey } from '../../../../lib/uploads'
 
 export default async (req, res) => {
@@ -28,6 +27,7 @@ export default async (req, res) => {
         accountsID: true,
         accountsSlackID: true,
         attachments: true,
+        muxAssetIDs: true,
         ClubUpdate: { select: { clubId: true } }
       }
     })
@@ -62,21 +62,13 @@ export default async (req, res) => {
 
     await prisma.updates.delete({ where: { id: update.id } })
 
-    for (let attachment of update.attachments) {
-      // An attachment URL does not prove ownership of an S3 object. Only new
-      // uploads in the post author's namespace qualify for automatic deletion.
-      const s3ItemKey = ownedUploadKey(attachment, update.accountsID)
-      if (!s3ItemKey) continue
-      // console.log("s3 item key", s3ItemKey);
-      await s3.send(
-        new DeleteObjectCommand({
-          Bucket: BUCKET,
-          Key: s3ItemKey
-        })
+    // old posts can point at files that belong to someone else
+    await deletePostFiles({
+      ...update,
+      attachments: update.attachments.filter(url =>
+        ownedUploadKey(url, update.accountsID)
       )
-      // console.log("s3 delete result", s3DeleteResult);
-    }
-    // console.log('API Response:', update);
+    })
 
     return res.status(200).json({ message: 'Post Deleted' })
   } catch {

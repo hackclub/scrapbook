@@ -11,6 +11,10 @@ class OfflineApp extends bolt.App {
 mock.module('@slack/bolt', () => ({ ...bolt, App: OfflineApp }))
 mock.module('node-fetch', () => ({
   default: async url => {
+    if (url === slackFile)
+      return new Response('<!DOCTYPE html>', {
+        headers: { 'content-type': 'text/html' }
+      })
     if (url !== 'https://api.github.com/repos/hackclub/scrappy/commits/main') {
       throw new Error(`Unexpected network request: ${url}`)
     }
@@ -20,6 +24,7 @@ mock.module('node-fetch', () => ({
   }
 }))
 
+const slackFile = 'https://files.slack.com/files-pri/T1-F1/cat.png'
 const originalCwd = process.cwd()
 process.chdir(new URL('../apps/slack-bot', import.meta.url).pathname)
 Object.assign(process.env, {
@@ -34,7 +39,8 @@ Object.assign(process.env, {
 })
 const { app } = await import('../apps/slack-bot/src/app.js')
 const { t } = await import('../apps/slack-bot/src/lib/transcript.js')
-const { isSlackFileUrl } = await import('../apps/slack-bot/src/lib/files.js')
+const { getPublicFileUrl, isSlackFileUrl } =
+  await import('../apps/slack-bot/src/lib/files.js')
 
 // app.js starts its receiver asynchronously during module initialization.
 for (let attempt = 0; attempt < 50; attempt++) {
@@ -171,4 +177,8 @@ test('banned accounts cannot post from Slack', async () => {
     lookup.mockRestore()
     create.mockRestore()
   }
+})
+
+test('a web page from Slack is never saved as a picture', async () => {
+  expect(await getPublicFileUrl(slackFile, 'C1', 'U1')).toBeNull()
 })
