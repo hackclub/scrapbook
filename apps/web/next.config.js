@@ -95,10 +95,6 @@ let nextConfig = withMDX({
       {
         source: '/auth/error/:path*',
         destination: '/404'
-      },
-      {
-        source: '/api/auth/oauth2/callback/:path*',
-        destination: '/api/auth/callback/:path*'
       }
     ]
   },
