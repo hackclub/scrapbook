@@ -12,7 +12,7 @@ Your Scrapbook is automatically generated for you when you make your first Scrap
 learned Express generator today - now back to a ton of (organized) files
 ```
 
-<img src="https://cloud-f8by3gcpv-hack-club-bot.vercel.app/0screenshot_2022-02-27_223754.png" />
+<img src="https://scrapbook.hackclub-assets.com/cdn/cloud-f8by3gcpv-hack-club-bot/0screenshot_2022-02-27_223754.png" />
 
 _Example pulled from [audreyolafz's scrapbook](https://scrapbook.hackclub.com/audreyolafz)_
 
@@ -22,7 +22,7 @@ Hack Clubbers can also post from [the Hack Club Slack](https://hackclub.com/slac
 
 Here's how it would look on Slack to create a post:
 
-<img src="https://cloud-nf0autycv-hack-club-bot.vercel.app/0scrapbook-example.gif" />
+<img src="https://scrapbook.hackclub-assets.com/cdn/cloud-nf0autycv-hack-club-bot/0scrapbook-example.gif" />
 
 ## Scrappy (the Slack Bot)
 

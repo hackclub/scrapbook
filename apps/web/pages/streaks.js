@@ -12,7 +12,7 @@ const StreaksPage = ({ users = [] }) => {
         name="Hack Club Scrapbook"
         title="Streaks"
         description="A daily streak system & portfolio for your projects. Join the Hack Club community & get yours started."
-        image="https://cloud-53i932gta-hack-club-bot.vercel.app/0scrapbook.jpg"
+        image="https://scrapbook.hackclub-assets.com/cdn/cloud-53i932gta-hack-club-bot/0scrapbook.jpg"
       />
       <h1>Who's got the highest streak?</h1>
       <main className="container">
