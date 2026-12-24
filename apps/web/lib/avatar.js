@@ -19,9 +19,5 @@ export const identicon = id =>
 export function isAvatarUrl(value) {
   if (!URL.canParse(value)) return false
   const { protocol, hostname } = new URL(value)
-  return (
-    protocol === 'https:' &&
-    (AVATAR_HOSTS.has(hostname) ||
-      /^cloud-[a-z0-9]+-hack-club-bot\.vercel\.app$/.test(hostname))
-  )
+  return protocol === 'https:' && AVATAR_HOSTS.has(hostname)
 }

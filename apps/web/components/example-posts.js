@@ -15,9 +15,6 @@ let posts = [
     key="bang"
     text="The Big Bang begins the universe."
     postedAt="13.8B yrs ago"
-    attachments={[
-      'https://cloud-lp0r5yk68.vercel.app/vlq9pc5vdgqgcfxxsuucaq-1024-80.jpg'
-    ]}
     profile
     muted={0.375}
   />
