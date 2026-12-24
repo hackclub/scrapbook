@@ -128,12 +128,24 @@ export async function consolidateIdentityAccount(identity) {
         }
       }
 
+      for (const field of ['authorId', 'resolvedById'])
+        await tx.postReport.updateMany({
+          where: { [field]: accountWithEmail.id },
+          data: { [field]: accountWithSlackID.id }
+        })
+
       await tx.accounts.delete({ where: { id: accountWithEmail.id } })
       return tx.accounts.update({
         where: { id: accountWithSlackID.id },
         data: {
           ...profile,
-          slackID
+          slackID,
+          ...(accountWithEmail.bannedAt && !accountWithSlackID.bannedAt
+            ? {
+                bannedAt: accountWithEmail.bannedAt,
+                banReason: accountWithEmail.banReason
+              }
+            : {})
         }
       })
     })
@@ -396,5 +408,3 @@ export function getAuth() {
   if (!_auth) _auth = createAuth()
   return _auth
 }
-
-export const auth = getAuth()

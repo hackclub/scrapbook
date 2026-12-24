@@ -11,6 +11,7 @@ export const getClub = async (value, field = 'slug') => {
     where,
     include: {
       members: {
+        where: { account: { bannedAt: null } },
         include: {
           account: {
             select: {

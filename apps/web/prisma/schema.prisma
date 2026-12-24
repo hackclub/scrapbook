@@ -57,6 +57,9 @@ model Accounts {
   customAudioURL          String?
   lastUsernameUpdatedTime DateTime?
   webhookURL              String?
+  admin                   Boolean      @default(false)
+  bannedAt                DateTime?
+  banReason               String?
   createdAt               DateTime     @default(now())
   updatedAt               DateTime     @updatedAt
   authAccounts            Account[]
@@ -64,6 +67,9 @@ model Accounts {
   sessions                Session[]
   updates                 Updates[] @relation("updates")
   slackUpdates            Updates[] @relation("slackUpdates")
+  reportsAgainst          PostReport[] @relation("reportAuthor")
+  reportsMade             PostReport[] @relation("reporter")
+  reportsResolved         PostReport[] @relation("reportResolver")
 }
 
 model Account {
@@ -164,4 +170,24 @@ model Club {
   banner       String       @default("https://wallpapercave.com/wp/wp10026724.jpg")
   members      ClubMember[]
   updates      ClubUpdate[]
+}
+
+model PostReport {
+  id           String    @id @default(cuid())
+  updateId     String
+  authorId     String?
+  reporterId   String?
+  reason       String
+  postText     String
+  createdAt    DateTime  @default(now())
+  resolvedAt   DateTime?
+  resolvedById String?
+  resolution   String?
+  author       Accounts? @relation("reportAuthor", fields: [authorId], references: [id])
+  reporter     Accounts? @relation("reporter", fields: [reporterId], references: [id])
+  resolvedBy   Accounts? @relation("reportResolver", fields: [resolvedById], references: [id])
+
+  @@unique([updateId, reporterId])
+  @@index([resolvedAt, createdAt])
+  @@index([reporterId, createdAt])
 }

@@ -1,5 +1,5 @@
 import { toNodeHandler } from 'better-auth/node'
-import { auth } from '../../../lib/auth'
+import { getAuth } from '../../../lib/auth'
 
 export const config = {
   api: {
@@ -7,4 +7,4 @@ export const config = {
   }
 }
 
-export default toNodeHandler(auth)
+export default (req, res) => toNodeHandler(getAuth())(req, res)

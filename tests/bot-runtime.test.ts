@@ -101,3 +101,74 @@ test('streak updates reject when user lookup fails', async () => {
     lookup.mockRestore()
   }
 })
+
+test('streak resets and Mux callbacks are not reachable over HTTP', async () => {
+  const streaks = await fetch('http://127.0.0.1:13101/api/streakResetter')
+  const mux = await fetch('http://127.0.0.1:13101/api/mux', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'video.asset.ready', data: { id: 'x' } })
+  })
+  expect([streaks.status, mux.status]).toEqual([404, 404])
+})
+
+test('streak resets only message people whose streak just ended', async () => {
+  const { default: prisma } =
+    await import('../apps/slack-bot/src/lib/prisma.js')
+  const { resetStreaks } =
+    await import('../apps/slack-bot/src/lib/resetStreaks.js')
+  const hoursAgo = hours => new Date(Date.now() - hours * 60 * 60 * 1000)
+  const posts = {
+    fresh: hoursAgo(1),
+    lapsed: hoursAgo(60),
+    old: hoursAgo(9999)
+  }
+  const spies = [
+    spyOn(prisma.accounts, 'findMany').mockResolvedValue(
+      Object.keys(posts).map(id => ({
+        id,
+        slackID: id,
+        username: id,
+        displayStreak: true
+      }))
+    ),
+    spyOn(prisma.updates, 'findFirst').mockImplementation(
+      async ({ where }) => ({
+        postTime: posts[where.accountsSlackID]
+      })
+    ),
+    spyOn(prisma.accounts, 'updateMany').mockResolvedValue({ count: 1 }),
+    spyOn(app.client.chat, 'postMessage').mockResolvedValue({ ok: true }),
+    spyOn(app.client.users, 'info').mockResolvedValue({ user: {} }),
+    spyOn(app.client.users.profile, 'set').mockResolvedValue({ ok: true })
+  ]
+  try {
+    await resetStreaks()
+    expect(spies[2].mock.calls.map(([args]) => args.where.id)).toEqual([
+      'lapsed',
+      'old'
+    ])
+    expect(spies[3].mock.calls.map(([args]) => args.channel)).toEqual([
+      'lapsed'
+    ])
+  } finally {
+    for (const spy of spies) spy.mockRestore()
+  }
+})
+
+test('banned accounts cannot post from Slack', async () => {
+  const { default: prisma } =
+    await import('../apps/slack-bot/src/lib/prisma.js')
+  const { createUpdate } = await import('../apps/slack-bot/src/lib/updates.js')
+  const lookup = spyOn(prisma.accounts, 'findUnique').mockResolvedValue({
+    bannedAt: new Date()
+  })
+  const create = spyOn(prisma.updates, 'create').mockResolvedValue({ id: 'x' })
+  try {
+    expect(await createUpdate([], 'C1', '1', 'banned', 'hi')).toBeUndefined()
+    expect(create).not.toHaveBeenCalled()
+  } finally {
+    lookup.mockRestore()
+    create.mockRestore()
+  }
+})

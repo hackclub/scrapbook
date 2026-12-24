@@ -5,6 +5,7 @@ export const getUserStreaks = async () => {
   try {
     const streaks = await prisma.accounts.findMany({
       where: {
+        bannedAt: null,
         maxStreaks: {
           gt: 0
         }

@@ -20,6 +20,7 @@ export default async (req, res) => {
   try {
     const rawUsers = await getRawUsers(
       {
+        bannedAt: null,
         NOT: {
           updates: {
             none: {}

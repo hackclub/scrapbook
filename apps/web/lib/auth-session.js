@@ -1,5 +1,5 @@
 import { fromNodeHeaders } from 'better-auth/node'
-import { auth } from './auth'
+import { getAuth } from './auth'
 import prisma from './prisma'
 import { requireMutation } from './request-security'
 import { identicon } from './avatar'
@@ -14,7 +14,7 @@ const accountInclude = {
 }
 
 export async function getServerAuthSession(req) {
-  const authSession = await auth.api.getSession({
+  const authSession = await getAuth().api.getSession({
     headers: fromNodeHeaders(req.headers)
   })
 
@@ -41,7 +41,21 @@ export async function requireServerAuthSession(req, res) {
     res.status(401).json({ error: true, message: 'Unauthorized' })
     return null
   }
+  if (session.user.bannedAt) {
+    res.status(403).json({ error: true, message: 'Your account is banned' })
+    return null
+  }
 
+  return session
+}
+
+export async function requireAdmin(req, res) {
+  const session = await requireServerAuthSession(req, res)
+  if (!session) return null
+  if (!session.user.admin) {
+    res.status(403).json({ error: true, message: 'Forbidden' })
+    return null
+  }
   return session
 }
 
