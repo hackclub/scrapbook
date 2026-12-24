@@ -1,4 +1,4 @@
-import md5 from 'md5'
+import { createHash } from 'node:crypto'
 
 const AVATAR_HOSTS = new Set([
   'avatars.slack-edge.com',
@@ -12,7 +12,9 @@ const AVATAR_HOSTS = new Set([
 ])
 
 export const identicon = id =>
-  id ? `https://www.gravatar.com/avatar/${md5(id)}?d=identicon&r=pg` : ''
+  id
+    ? `https://www.gravatar.com/avatar/${createHash('sha256').update(id).digest('hex')}?d=identicon&r=pg`
+    : ''
 
 export function isAvatarUrl(value) {
   if (!URL.canParse(value)) return false

@@ -110,7 +110,8 @@ async function regenerateOGImages(posts) {
         // console.log("Working on post", post.id);
         // check if the post has an image that is hosted on `imgutil.s3.us-east-2.amazonaws.com` and it's actually an image
         const imageWasOnBucky = (image) =>
-          image.includes("imgutil.s3.us-east-2.amazonaws.com") &&
+          URL.canParse(image) &&
+          new URL(image).hostname === "imgutil.s3.us-east-2.amazonaws.com" &&
           ["jpg", "jpeg", "png", "gif", "webp", "heic"].some((ext) =>
             image.toLowerCase().endsWith(ext),
           );

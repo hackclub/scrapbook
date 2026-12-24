@@ -27,7 +27,7 @@ export const getUserRecord = async (userId) => {
         ? user.profile.display_name.replace(/\s/g, "")
         : user.profile.real_name.replace(/\s/g, "");
     let tzOffset = profile.user.tz_offset;
-    let tz = profile.user.tz.replace(`\\`, "");
+    let tz = profile.user.tz.replaceAll("\\", "");
     let checkIfExists = await prisma.accounts.findFirst({
       where: { username: username },
     });

@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import * as emoji from "node-emoji";
 import { getUserRecord } from "./users.js";
 import { app } from "../app.js";
@@ -16,7 +17,7 @@ export const timeout = (ms) => {
   });
 };
 
-export const sample = (arr) => arr[Math.floor(Math.random() * arr.length)];
+export const sample = (arr) => arr[randomInt(arr.length)];
 
 export const getNow = (tz) => {
   const date = new Date().toLocaleString("en-US", {
@@ -55,7 +56,7 @@ export const formatText = async (text) => {
   );
   let channels = text.match(/<#[^|>]+\|\S+>/g) || [];
   channels.forEach(async (channel) => {
-    const channelName = channel.split("|")[1].replace(">", "");
+    const channelName = channel.split("|")[1].slice(0, -1);
     text = text.replace(channel, `#${channelName}`);
   });
   return text;
