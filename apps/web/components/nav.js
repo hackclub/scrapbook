@@ -52,28 +52,36 @@ const SignIn = ({ clickHandler }) => {
   )
 }
 
-const SignOut = ({ session, setMenuOpen, setPostOpen, setClubsOpen }) => (
+const SignOut = ({
+  onAdminPage,
+  session,
+  setMenuOpen,
+  setPostOpen,
+  setClubsOpen
+}) => (
   <>
-    <button
-      type="button"
-      style={{
-        position: 'fixed',
-        bottom: '2em',
-        right: '2em',
-        padding: '1em',
-        zIndex: 10
-      }}
-      onClick={() => {
-        if (session.user.verificationStatus !== 'verified') {
-          toast('Verify your identity with Hack Club Auth before posting.')
-          return
-        }
-        setPostOpen(true)
-      }}
-    >
-      <Icon glyph="post" size={38.2} />
-      New Post
-    </button>
+    {!onAdminPage && (
+      <button
+        type="button"
+        style={{
+          position: 'fixed',
+          bottom: '2em',
+          right: '2em',
+          padding: '1em',
+          zIndex: 10
+        }}
+        onClick={() => {
+          if (session.user.verificationStatus !== 'verified') {
+            toast('Verify your identity with Hack Club Auth before posting.')
+            return
+          }
+          setPostOpen(true)
+        }}
+      >
+        <Icon glyph="post" size={38.2} />
+        New Post
+      </button>
+    )}
     <button
       type="button"
       onClick={() => setClubsOpen(true)}
@@ -135,6 +143,11 @@ const Nav = () => {
         <Link href="/about/" passHref className="nav-link nav-link-about">
           About
         </Link>
+        {session?.user?.admin && (
+          <Link href="/admin/reports" className="nav-link nav-link-about">
+            Reports
+          </Link>
+        )}
         <a
           href="https://github.com/hackclub/scrapbook"
           className="nav-link nav-link-github"
@@ -147,6 +160,7 @@ const Nav = () => {
         {status === 'authenticated' ? (
           <>
             <SignOut
+              onAdminPage={router.pathname.startsWith('/admin')}
               session={session}
               setMenuOpen={setMenuOpen}
               setPostOpen={setPostOpen}

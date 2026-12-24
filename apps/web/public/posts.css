@@ -231,3 +231,124 @@ video.post-attachment {
   width: 24px;
   height: 24px;
 }
+
+.post-report,
+.post-report-sent {
+  font: inherit;
+  font-size: 14px;
+  color: var(--colors-muted);
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  margin-top: 8px;
+}
+
+.post-report {
+  cursor: pointer;
+}
+
+.post-report:hover,
+.post-report:focus-visible {
+  color: var(--colors-red);
+  text-decoration: underline;
+}
+
+.post-report-form {
+  margin-top: 12px;
+}
+
+.post-report-form textarea {
+  display: block;
+  width: 100%;
+  margin: 4px 0 8px;
+}
+
+.post-report-form button {
+  margin-right: 12px;
+}
+
+.reports h2 {
+  margin: 48px 0 12px;
+}
+
+.reports a {
+  color: var(--colors-blue);
+}
+
+.reports ul {
+  list-style: none;
+}
+
+.reports li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--colors-sunken);
+  overflow-wrap: anywhere;
+}
+
+.report {
+  display: grid;
+  gap: 24px;
+  padding: 24px;
+  margin-top: 24px;
+  border-radius: 12px;
+  background-color: var(--colors-elevated);
+}
+
+@media (min-width: 48em) {
+  .report {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.report > div {
+  min-width: 0;
+}
+
+.report .post {
+  padding: 0;
+  content-visibility: visible;
+}
+
+.report label {
+  display: block;
+  margin-top: 16px;
+}
+
+.report input {
+  display: block;
+  width: 100%;
+}
+
+.report-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.report input {
+  background: var(--colors-background);
+  border: 1px solid var(--colors-muted);
+}
+
+.report .post-report {
+  margin-top: 0;
+  font-size: 16px;
+}
+
+.reports button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.report-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}

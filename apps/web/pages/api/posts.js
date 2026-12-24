@@ -33,9 +33,7 @@ export const getRawPosts = async (max = null, params = {}, api = false) => {
     },
     ...params,
     where: {
-      NOT: {
-        accountsID: null
-      },
+      Accounts: { is: { bannedAt: null } },
       ...params?.where
     }
   }

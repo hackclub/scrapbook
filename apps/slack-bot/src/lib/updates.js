@@ -25,6 +25,15 @@ const base = new Airtable({
 }).base(process.env.PLUGINS_AIRTABLE_BASE_ID);
 
 export const createUpdate = async (files = [], channel, ts, user, text) => {
+  const account = await prisma.accounts.findUnique({
+    where: { slackID: user },
+    select: { bannedAt: true },
+  });
+  if (account?.bannedAt) {
+    await postEphemeral(channel, "You're banned from Scrapbook.", user, ts);
+    return;
+  }
+
   let attachments = [];
   let videos = [];
   let videoPlaybackIds = [];

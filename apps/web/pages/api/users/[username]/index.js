@@ -6,7 +6,7 @@ import { enrichPublicProfile } from '../../../../lib/cachet'
 export const transformProfile = publicProfile
 
 export const getProfile = async (value, field = 'username') => {
-  let where = {}
+  let where = { bannedAt: null }
 
   where[field] = value
 

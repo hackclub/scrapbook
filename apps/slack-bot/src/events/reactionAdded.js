@@ -65,6 +65,7 @@ export default async ({ event }) => {
       metrics.increment(`referrer.reaction.${reaction}`, 1);
 
       const update = await createUpdate(files, channel, ts, user, message.text);
+      if (!update?.id) return;
 
       message.reactions.forEach(async (reaction) => {
         if (

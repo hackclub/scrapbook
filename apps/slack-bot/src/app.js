@@ -2,8 +2,7 @@ import { App, subtype, ExpressReceiver } from "@slack/bolt";
 import bodyParser from "body-parser";
 import fetch from "node-fetch";
 import { t } from "./lib/transcript.js";
-import { mux } from "./routes/mux.js";
-import streakResetter from "./routes/streakResetter.js";
+import { resetStreaks } from "./lib/resetStreaks.js";
 import help from "./commands/help.js";
 import setAudio from "./commands/setaudio.js";
 import setCSS from "./commands/setcss.js";
@@ -120,12 +119,6 @@ app.message("forget scrapbook", execute(forget));
 app.message("<@U015D6A36AG>", execute(mention));
 
 try {
-  receiver.router.post("/api/mux", mux.handler);
-} catch {
-  // console.log(e);
-}
-
-try {
   receiver.router.get("/", (req, res) => {
     res.send("Hello World from Scrappy");
   });
@@ -133,14 +126,9 @@ try {
   // console.log("Something went wrong")
 }
 
-try {
-  receiver.router.get("/api/streakResetter", streakResetter);
-} catch {
-  // console.log(e);
-}
-
 (async () => {
   await app.start(process.env.PORT || 3001);
+  setInterval(resetStreaks, 60 * 60 * 1000);
   let latestCommitMsg = "misc...";
   await fetch("https://api.github.com/repos/hackclub/scrappy/commits/main")
     .then((r) => r.json())

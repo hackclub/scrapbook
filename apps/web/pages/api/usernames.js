@@ -4,7 +4,7 @@ import prisma from '../../lib/prisma'
 export const getUsernames = async () => {
   try {
     const usernames = await prisma.accounts
-      .findMany({ select: { username: true } })
+      .findMany({ where: { bannedAt: null }, select: { username: true } })
       .then(u => map(u, 'username'))
     return usernames
   } catch (err) {

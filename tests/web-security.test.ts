@@ -28,6 +28,7 @@ const database = {
     update: mock(async args => args.data)
   },
   updates: { findMany: mock(async () => []) },
+  postReport: { updateMany: mock(async () => ({ count: 0 })) },
   accounts: {
     findUnique: mock(async () => null),
     create: mock(async args => args.data),
@@ -321,8 +322,9 @@ test('Better Auth rejects client identity escalation while first login persists 
   process.env.IDENTITY_REDIRECT_URI =
     'http://localhost/api/auth/callback/hackclub-identity'
   try {
-    const { auth, consolidateIdentityAccount } =
+    const { getAuth, consolidateIdentityAccount } =
       await import('../apps/web/lib/auth')
+    const auth = getAuth()
     for (const [field, value] of Object.entries({
       slackID: 'U0123456789',
       identityId: 'identity',

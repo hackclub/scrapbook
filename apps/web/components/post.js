@@ -6,6 +6,7 @@ import Content from './content'
 import Video from './video'
 import Image from 'next/image'
 import Reaction from './reaction'
+import ReportButton from './report-button'
 
 const imageFileTypes = ['jpg', 'jpeg', 'png', 'gif', 'webp']
 
@@ -208,6 +209,7 @@ const Post = ({
             </button>
           )}
         </section>
+        {!muted && <ReportButton postId={id} authorId={user?.id} />}
       </section>
     </>
   )
