@@ -5,8 +5,8 @@ export default async (req, res) => {
   if (!username) {
     return res.status(400).json({ status: 400, error: 'Must provide username' })
   }
-  const u = username.toLowerCase().replace(/[.'”’]$/, '')
-  const profile = await getProfile(u)
+  const u = username.replace(/[.'”’]$/, '')
+  const profile = (await getProfile(u)) || (await getProfile(u.toLowerCase()))
   if (!profile?.slackID) {
     return res.status(404).json({ status: 404, error: 'Cannot locate user' })
   }

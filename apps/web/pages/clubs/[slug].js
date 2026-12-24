@@ -14,6 +14,7 @@ import { useSession } from '../../lib/auth-client'
 import { ClubsEditPopup } from '../../components/clubs-edit-popup'
 import { ClubsMemberPopup } from '../../components/clubs-member-popup'
 import { getClub, getPosts } from '../api/clubs/[slug]/index'
+import { cacheFeed } from '../../lib/cache-control'
 
 const HOST =
   process.env.NODE_ENV === 'development' ? '' : 'https://scrapbook.hackclub.com'
@@ -248,7 +249,7 @@ const UserPage = props => {
 
 export default UserPage
 
-export const getServerSideProps = async ({ params }) => {
+export const getServerSideProps = async ({ params, res }) => {
   if (params.slug?.length < 2) return { notFound: true }
 
   const club = await getClub(params.slug)
@@ -256,6 +257,7 @@ export const getServerSideProps = async ({ params }) => {
 
   try {
     const posts = await getPosts(club)
+    cacheFeed(res)
     return {
       props: { club, posts }
     }

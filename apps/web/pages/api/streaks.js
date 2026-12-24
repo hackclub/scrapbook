@@ -1,5 +1,6 @@
 import prisma from '../../lib/prisma'
 import { profileAvatar } from '../../lib/cachet'
+import { cacheList } from '../../lib/cache-control'
 
 export const getUserStreaks = async () => {
   try {
@@ -36,6 +37,7 @@ export const getUserStreaks = async () => {
 export default async (req, res) => {
   try {
     const streaks = await getUserStreaks()
+    cacheList(res)
     res.json(streaks)
   } catch {
     res.status(404).json([])

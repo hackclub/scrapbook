@@ -3,6 +3,7 @@ import { emojiUrl } from '../../lib/cachet'
 import prisma from '../../lib/prisma'
 import { publicProfile } from '../../lib/public-profile'
 import { postLimit } from '../../lib/pagination'
+import { cacheFeed } from '../../lib/cache-control'
 
 export function exclude(object, keys) {
   if (!object) return {}
@@ -154,6 +155,7 @@ export default async (req, res) => {
       where,
       req.query.max ? Number(req.query.max) : 200
     )
+    cacheFeed(res)
     res.json(posts)
   } catch {
     res.status(404).json([])
