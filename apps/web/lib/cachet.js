@@ -5,7 +5,7 @@ const lookups = new Map()
 const validSlackId = id =>
   typeof id === 'string' && /^[UW][A-Z0-9]{8,}$/.test(id)
 const validEmoji = name =>
-  typeof name === 'string' && /^[^\s:/\\?#]{1,100}$/.test(name)
+  typeof name === 'string' && /^[^\s:/\\?#.]{1,100}$/.test(name)
 
 // gravatar urls contain an md5 of the email, the other hosts are gone or go stale
 const REPLACED_AVATARS =
@@ -68,13 +68,12 @@ export async function getCachetProfile(slackID) {
 }
 
 export async function getCachetImage(type, id) {
-  const valid =
-    type === 'users' ? validSlackId(id) : type === 'emojis' && validEmoji(id)
-  if (!valid) return { status: 404 }
-  const { status, data } = await lookup(
-    `${type}/${encodeURIComponent(id)}`,
-    5000
-  )
+  let path
+  if (type === 'users' && validSlackId(id)) path = `users/${id}`
+  if (type === 'emojis' && validEmoji(id))
+    path = `emojis/${encodeURIComponent(id)}`
+  if (!path) return { status: 404 }
+  const { status, data } = await lookup(path, 5000)
   const url = data?.imageUrl
   return { status, url: url?.startsWith?.('https://') ? url : null }
 }

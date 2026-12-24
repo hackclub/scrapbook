@@ -414,6 +414,7 @@ test('Cachet images are requested as Scrapbook and reject bad names', async () =
   expect(options.headers['User-Agent']).toStartWith('Scrapbook')
   for (const [type, id] of [
     ['emojis', '../users/U1'],
+    ['emojis', '..'],
     ['users', 'nope'],
     ['admin', 'yay'],
     ['constructor', 'yay']
