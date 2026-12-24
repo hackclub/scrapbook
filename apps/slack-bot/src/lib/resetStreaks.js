@@ -1,5 +1,4 @@
 import { getNow } from "./utils.js";
-import { setStatus } from "./profiles.js";
 import prisma from "./prisma.js";
 import { app } from "../app.js";
 import metrics from "../metrics.js";
@@ -28,7 +27,6 @@ const resetStreak = async (user) => {
   const recent = Date.now() - latest.postTime.getTime() < NOTIFY_WINDOW_MS;
   if (!reset?.count || !user.displayStreak || !recent) return;
 
-  await setStatus(user.slackID, "", "");
   await app.client.chat.postMessage({
     channel: user.slackID,
     text: `<@${user.slackID}> It's been more than 24 hours since you last posted a Scrapbook update, so I've reset your streak. No worries, though: post something else to start another streak! And the rest of your updates are still available at https://scrapbook.hackclub.com/${user.username} :)`,

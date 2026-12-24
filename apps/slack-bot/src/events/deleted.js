@@ -1,4 +1,3 @@
-import { displayStreaks } from "../lib/streaks.js";
 import { postEphemeral, react } from "../lib/slack.js";
 import { getUserRecord } from "../lib/users.js";
 import { deleteUpdate, updateExistsTS } from "../lib/updates.js";
@@ -7,22 +6,13 @@ import { app } from "../app.js";
 import prisma from "../lib/prisma.js";
 import metrics from "../metrics.js";
 
-const deleteThreadedMessages = async (ts, channel, user) => {
+const deleteThreadedMessages = async (ts, channel, user, botUser) => {
   try {
     let result = await app.client.conversations.replies({ channel, ts });
     await Promise.all(
-      result.messages.map(async (msg) => {
-        if (msg.ts != msg.thread_ts) {
-          let deleteM = await app.client.chat.delete({
-            token: process.env.SLACK_USER_TOKEN,
-            channel,
-            ts: msg.ts,
-          });
-          return deleteM;
-        } else {
-          return null;
-        } // top-level comment
-      }),
+      result.messages
+        .filter((msg) => msg.user === botUser && msg.ts !== msg.thread_ts)
+        .map((msg) => app.client.chat.delete({ channel, ts: msg.ts })),
     );
     const userRecord = await getUserRecord(user);
     const shouldUpdate = await shouldUpdateStreak(user, false);
@@ -33,7 +23,6 @@ const deleteThreadedMessages = async (ts, channel, user) => {
           where: { slackID: userRecord.slackID },
           data: { streakCount: updatedStreakCount },
         });
-        displayStreaks(user, updatedStreakCount);
       }
     }
     await postEphemeral(
@@ -46,7 +35,7 @@ const deleteThreadedMessages = async (ts, channel, user) => {
   }
 };
 
-export default async ({ event }) => {
+export default async ({ event, context }) => {
   try {
     const { channel, previous_message, deleted_ts } = event;
     const ts = deleted_ts || previous_message?.thread_ts;
@@ -57,7 +46,12 @@ export default async ({ event }) => {
       await Promise.all([
         react("add", channel, ts, "beachball"),
         deleteUpdate(ts),
-        deleteThreadedMessages(ts, channel, previous_message.user),
+        deleteThreadedMessages(
+          ts,
+          channel,
+          previous_message.user,
+          context.botUserId,
+        ),
       ]);
     }
     // metrics.increment("success.delete_msg", 1);

@@ -29,6 +29,7 @@ export const createUpdate = async (files = [], channel, ts, user, text) => {
     where: { slackID: user },
     select: { bannedAt: true },
   });
+  if (account === undefined) throw new Error("Could not check for a ban");
   if (account?.bannedAt) {
     await postEphemeral(channel, "You're banned from Scrapbook.", user, ts);
     return;
@@ -54,7 +55,7 @@ export const createUpdate = async (files = [], channel, ts, user, text) => {
   await Promise.all([
     react("add", channel, ts, "beachball"),
     ...files.map(async (file) => {
-      const publicUrl = await getPublicFileUrl(file.url_private, channel, user);
+      const publicUrl = await getPublicFileUrl(file.url_private);
       if (!publicUrl) {
         await postEphemeral(channel, t("messages.errors.filetype"), user, ts);
         return;
@@ -94,14 +95,8 @@ export const createUpdate = async (files = [], channel, ts, user, text) => {
     await Promise.all([
       react("remove", channel, ts, "beachball"),
       react("add", channel, ts, "x"),
-      // delete message if no media files
-      app.client.chat.delete({
-        token: process.env.SLACK_USER_TOKEN,
-        channel,
-        ts,
-      }),
       // notify user they need to include an image, video or link with preview
-      postEphemeral(channel, t("messages.delete", { text }), user),
+      postEphemeral(channel, t("messages.nomedia"), user),
     ]);
     metrics.increment("errors.file_upload", 1);
     return "error";
@@ -137,9 +132,6 @@ export const createUpdate = async (files = [], channel, ts, user, text) => {
       attachments: attachments,
       muxAssetIDs: videos,
       muxPlaybackIDs: videoPlaybackIds,
-      isLargeVideo: attachments.some(
-        (attachment) => attachment.url === "https://i.imgur.com/UkXMexG.mp4",
-      ),
       channel: channel,
     },
   });

@@ -6,7 +6,6 @@ import { resetStreaks } from "./lib/resetStreaks.js";
 import help from "./commands/help.js";
 import setAudio from "./commands/setaudio.js";
 import setCSS from "./commands/setcss.js";
-import setDomain from "./commands/setdomain.js";
 import setUsername from "./commands/setusername.js";
 import toggleStreaks from "./commands/togglestreaks.js";
 import webring from "./commands/webring.js";
@@ -16,7 +15,7 @@ import create from "./events/create.js";
 import deleted from "./events/deleted.js";
 import mention from "./events/mention.js";
 import updated from "./events/updated.js";
-import forget from "./events/forget.js";
+import forget, { isForgetRequest } from "./events/forget.js";
 import reactionAdded from "./events/reactionAdded.js";
 import reactionRemoved from "./events/reactionRemoved.js";
 import { commands } from "./commands/commands.js";
@@ -40,41 +39,26 @@ export const execute = (actionToExecute) => {
       await slackObject.ack();
     }
 
-    let isCommandOrMessage =
-      slackObject.payload.command || slackObject.payload.message;
-    const payload = slackObject.payload;
-    let metricKey;
-    if (payload.type === "message" && payload.subtype) {
-      metricKey = payload.subtype;
-    } else {
-      metricKey = payload.type;
-    }
+    const { payload } = slackObject;
+    const metricKey =
+      payload.type === "message" && payload.subtype
+        ? payload.subtype
+        : payload.type;
+    const isCommandOrMessage = payload.command || payload.message;
 
     try {
-      const metricMsg = `success.${metricKey}`;
-      // const startTime = new Date().getTime();
-      actionToExecute(slackObject, ...props).then(() => {
-        // const time = (new Date().getTime()) - startTime;
-        // if (isCommandOrMessage) metrics.timing(metricKey, time);
-      });
-      if (isCommandOrMessage) metrics.increment(metricMsg, 1);
+      await actionToExecute(slackObject, ...props);
+      if (isCommandOrMessage) metrics.increment(`success.${metricKey}`, 1);
     } catch (e) {
-      const metricMsg = `errors.${metricKey}`;
-      if (isCommandOrMessage) metrics.increment(metricMsg, 1);
-
-      // log error being evaluated
-      console.log(e);
-
-      await app.client.chat.postMessage({
-        channel: "C04ULNY90BC",
-        text: t("error", { e }),
-        parse: "mrkdwn",
-        unfurl_links: false,
-        unfurl_media: false,
-      });
+      if (isCommandOrMessage) metrics.increment(`errors.${metricKey}`, 1);
+      console.error(`Could not handle ${metricKey}:`, e);
     }
   };
 };
+
+process.on("unhandledRejection", (error) =>
+  console.error("Unhandled rejection:", error),
+);
 
 app.command(`/${commands.scrappy}`, execute(help));
 
@@ -83,8 +67,6 @@ app.command(`/${commands.scrappyHelp}`, execute(help));
 app.command(`/${commands.scrappySetAudio}`, execute(setAudio));
 
 app.command(`/${commands.scrappySetCSS}`, execute(setCSS));
-
-app.command(`/${commands.scrappySetDomain}`, execute(setDomain));
 
 app.command(`/${commands.scrappyDisplayStreaks}`, execute(toggleStreaks));
 
@@ -106,7 +88,7 @@ app.event("message", execute(create));
 
 const messageChanged = (slackObject, ...props) => {
   if (slackObject.event.message.subtype == "tombstone") {
-    execute(deleted)(slackObject, ...props);
+    return execute(deleted)(slackObject, ...props);
   } else {
     return execute(updated)(slackObject, ...props);
   }
@@ -114,7 +96,9 @@ const messageChanged = (slackObject, ...props) => {
 
 app.message(subtype("message_changed"), messageChanged);
 
-app.message("forget scrapbook", execute(forget));
+app.message(async ({ message, next }) => {
+  if (isForgetRequest(message.text)) await next();
+}, execute(forget));
 
 app.message("<@U015D6A36AG>", execute(mention));
 
