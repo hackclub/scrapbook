@@ -223,3 +223,30 @@ test('forgetting a banned account deletes nothing', async () => {
     transaction.mockRestore()
   }
 })
+
+test('deleting a post deletes its files unless another post uses them', async () => {
+  const { default: prisma } =
+    await import('../apps/slack-bot/src/lib/prisma.js')
+  const { default: s3 } = await import('../apps/slack-bot/src/lib/s3.js')
+  const { deleteUpdate } = await import('../apps/slack-bot/src/lib/updates.js')
+  const base = 'https://scrapbook.hackclub-assets.com/'
+  const spies = [
+    spyOn(prisma.updates, 'findMany').mockResolvedValue([
+      { attachments: [base + 'mine.png', base + 'shared.png'], muxAssetIDs: [] }
+    ]),
+    spyOn(prisma.updates, 'deleteMany').mockResolvedValue({ count: 1 }),
+    spyOn(prisma.updates, 'count').mockImplementation(async ({ where }) =>
+      where.attachments.has.endsWith('shared.png') ? 1 : 0
+    ),
+    spyOn(prisma.accounts, 'count').mockResolvedValue(0)
+  ]
+  const send = spyOn(s3, 'send').mockResolvedValue({})
+  try {
+    await deleteUpdate('1.5')
+    expect(send.mock.calls.map(([command]) => command.input.Key)).toEqual([
+      'mine.png'
+    ])
+  } finally {
+    for (const spy of [...spies, send]) spy.mockRestore()
+  }
+})
