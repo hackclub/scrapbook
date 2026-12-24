@@ -79,7 +79,7 @@ export async function consolidateIdentityAccount(identity) {
     authEmailVerified: true,
     name,
     identityId,
-    avatar,
+    avatar: accountWithSlackID?.avatar || accountWithEmail?.avatar || avatar,
     verificationStatus
   }
 
@@ -393,7 +393,6 @@ function createAuth() {
                 verificationStatus: toStringOrNull(
                   identity?.verification_status
                 ),
-                avatar: toStringOrNull(identity?.avatar_url),
                 legacyEmailVerified: new Date()
               }
             }
