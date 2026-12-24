@@ -1,4 +1,5 @@
-import prisma from "./prisma.js";
+import prisma, { must } from "./prisma.js";
+import { deleteStoredFiles } from "./stored-files.js";
 import { react, reply, postEphemeral } from "./slack.js";
 import { getPublicFileUrl } from "./files.js";
 import { t } from "./transcript.js";
@@ -217,9 +218,16 @@ export const updateExistsTS = async (TS) => {
 };
 
 export const deleteUpdate = async (ts) => {
-  return await prisma.updates.deleteMany({
-    where: {
-      messageTimestamp: parseFloat(ts),
-    },
-  });
+  const where = { messageTimestamp: parseFloat(ts) };
+  const posts = must(
+    await prisma.updates.findMany({
+      where,
+      select: { attachments: true, muxAssetIDs: true },
+    }),
+  );
+  must(await prisma.updates.deleteMany({ where }));
+  await deleteStoredFiles(
+    posts.flatMap((post) => post.attachments),
+    posts.flatMap((post) => post.muxAssetIDs),
+  );
 };
