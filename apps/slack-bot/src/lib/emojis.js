@@ -1,6 +1,5 @@
 import prisma from "../lib/prisma.js";
 import * as emoji from "node-emoji";
-import { app } from "../app.js";
 
 export const emojiExists = async (emoji, updateId) =>
   prisma.emojiReactions
@@ -22,18 +21,11 @@ export const getEmojiRecord = async (reaction) => {
   });
   if (emojiRecord.length > 0) return emojiRecord[0];
   else {
-    let emojiSource;
-    let unicodeEmoji = emoji.find(reaction);
-    if (!unicodeEmoji) {
-      const emojiList = await app.client.emoji.list();
-      emojiSource = emojiList.emoji[reaction];
-    } else {
-      emojiSource = unicodeEmoji.emoji;
-    }
     return await prisma.emojiType.create({
       data: {
         name: reaction,
-        emojiSource: emojiSource,
+        // empty means a custom emoji, the site loads those from cachet
+        emojiSource: emoji.find(reaction)?.emoji ?? "",
       },
     });
   }

@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { stripColons } from '../lib/emoji'
 import Image from 'next/image'
 
@@ -10,6 +10,8 @@ export const EmojiImg = ({
   width = height,
   ...props
 }) => {
+  const [failedSrc, setFailedSrc] = useState(null)
+
   // If we have a character (Unicode emoji), render it directly
   if (char) {
     return (
@@ -28,9 +30,7 @@ export const EmojiImg = ({
   }
 
   // If we have a URL, render as image
-  if (src) {
-    const isGif = /\.gif($|\?)/i.test(src)
-
+  if (src && src !== failedSrc) {
     return (
       <span
         style={{
@@ -49,7 +49,12 @@ export const EmojiImg = ({
           height={height}
           sizes={`${width}px`}
           src={src}
-          unoptimized={isGif}
+          unoptimized
+          onError={() => setFailedSrc(src)}
+          ref={img => {
+            // it can fail before react attaches onError
+            if (img?.complete && !img.naturalWidth) setFailedSrc(src)
+          }}
           {...props}
         />
       </span>
@@ -74,7 +79,13 @@ export const EmojiImg = ({
 
 const CustomEmoji = memo(({ url, char, name }) => {
   const emoji = stripColons(name)
-  return <EmojiImg src={url} char={char} name={emoji} />
+  return (
+    <EmojiImg
+      src={url ?? `/api/cachet/emojis/${encodeURIComponent(emoji)}.png`}
+      char={char}
+      name={emoji}
+    />
+  )
 })
 
 export default CustomEmoji

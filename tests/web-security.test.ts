@@ -6,7 +6,11 @@ import { publicProfile } from '../apps/web/lib/public-profile'
 import { profileInput } from '../apps/web/lib/profile-input'
 import { isAvatarUrl } from '../apps/web/lib/avatar'
 import { ownedUploadKey } from '../apps/web/lib/uploads'
-import { enrichPublicProfile, profileAvatar } from '../apps/web/lib/cachet'
+import {
+  enrichPublicProfile,
+  getCachetImage,
+  profileAvatar
+} from '../apps/web/lib/cachet'
 
 let currentSession: any = null
 const database = {
@@ -273,7 +277,7 @@ test('Cachet replaces Slack-hosted avatars and preserves custom uploads', () => 
       slackID: 'U0123456789',
       avatar: 'https://avatars.slack-edge.com/old.png'
     })
-  ).toBe('https://cachet.hackclub.com/users/U0123456789/r')
+  ).toBe('https://scrapbook.hackclub.com/api/cachet/users/U0123456789.png')
   expect(
     profileAvatar({
       slackID: 'U0123456789',
@@ -374,12 +378,48 @@ test('Better Auth rejects client identity escalation while first login persists 
 test('avatars never expose an email hash', () => {
   const gravatar = 'https://secure.gravatar.com/avatar/0123456789abcdef.jpg'
   expect(profileAvatar({ slackID: 'U0123456789', avatar: gravatar })).toBe(
-    'https://cachet.hackclub.com/users/U0123456789/r'
+    'https://scrapbook.hackclub.com/api/cachet/users/U0123456789.png'
   )
   const profile = { id: 'account', username: 'test' }
   expect(publicProfile({ ...profile, email: 'a@example.test' }).avatar).toBe(
     publicProfile({ ...profile, email: 'b@example.test' }).avatar
   )
+})
+
+test('dead avatar hosts and saved Cachet links use Cachet, and stay savable', () => {
+  const slackID = 'U0123456789'
+  const url = profileAvatar({ slackID })
+  expect(isAvatarUrl(url)).toBe(true)
+  for (const avatar of [
+    url,
+    'https://dl.airtable.com/.attachments/a.png',
+    'https://scrapbook-into-the-redwoods.s3.us-east-1.amazonaws.com/a.png',
+    'https://cachet.hackclub.com/users/U0123456789/r'
+  ])
+    expect(profileAvatar({ slackID, avatar })).toBe(url)
+})
+
+test('Cachet images are requested as Scrapbook and reject bad names', async () => {
+  const imageUrl = 'https://emoji.slack-edge.com/T/yay/1.png'
+  const fetcher = spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(JSON.stringify({ imageUrl }))
+  )
+  fetcher.mockClear()
+  expect(await getCachetImage('emojis', 'yay')).toEqual({
+    status: 200,
+    url: imageUrl
+  })
+  const [url, options] = fetcher.mock.calls[0]
+  expect(url).toBe('https://cachet.hackclub.com/emojis/yay')
+  expect(options.headers['User-Agent']).toStartWith('Scrapbook')
+  for (const [type, id] of [
+    ['emojis', '../users/U1'],
+    ['users', 'nope'],
+    ['admin', 'yay'],
+    ['constructor', 'yay']
+  ])
+    expect(await getCachetImage(type, id)).toEqual({ status: 404 })
+  expect(fetcher).toHaveBeenCalledTimes(1)
 })
 
 test('avatar redirects only accept known image hosts', () => {
