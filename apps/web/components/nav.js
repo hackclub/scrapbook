@@ -26,7 +26,6 @@ const badgeStyles = `
   font: inherit;
   appearance: none;
   padding: 3px 12px 1px;
-  margin-left: 16px;
   text-decoration: none;
   text-transform: uppercase;
   transition: 0.125s background-color ease-in-out;
@@ -89,21 +88,17 @@ const SignOut = ({
       className="nav-link nav-link-github nav-link-clubs"
       aria-label="Clubs on Scrapbook"
     >
-      <ClubsIcon size={24} />
+      <ClubsIcon size={25} />
     </button>
-    <img
-      src={session.user.avatar}
+    <button
+      type="button"
+      className="nav-link nav-avatar"
+      title="Edit your profile"
+      aria-label="Edit your profile"
       onClick={() => setMenuOpen(true)}
-      className="nav-link-profile"
-      title="Edit Your Profile"
-      style={{
-        height: '28px',
-        borderRadius: '999px',
-        marginLeft: '16px',
-        cursor: 'pointer',
-        border: '1px solid var(--muted)'
-      }}
-    />
+    >
+      <img src={session.user.avatar} alt="" width={36} height={36} />
+    </button>
     <button type="button" className="badge" onClick={() => signOut()}>
       Sign-out
       <style>{badgeStyles}</style>
@@ -198,7 +193,7 @@ const Nav = () => {
               className="nav-link nav-link-github nav-link-clubs"
               aria-label="Clubs on Scrapbook"
             >
-              <ClubsIcon size={24} />
+              <ClubsIcon size={25} />
             </button>
             {clubsOpen && (
               <ClubsPopup

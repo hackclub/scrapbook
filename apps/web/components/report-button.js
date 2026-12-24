@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useSession } from '../lib/auth-client'
 
 const ReportButton = ({ postId, authorId }) => {
   const { data: session, status } = useSession()
-  const [open, setOpen] = useState(false)
+  const dialog = useRef(null)
   const [reason, setReason] = useState('')
   const [state, setState] = useState('idle')
 
@@ -22,6 +22,7 @@ const ReportButton = ({ postId, authorId }) => {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.message)
+      dialog.current.close()
       setState('sent')
       toast.success('Thanks, we will take a look.')
     } catch (error) {
@@ -30,41 +31,50 @@ const ReportButton = ({ postId, authorId }) => {
     }
   }
 
-  if (!open)
-    return (
+  return (
+    <>
       <button
         type="button"
         className="post-report"
-        onClick={() => setOpen(true)}
+        onClick={() => dialog.current.showModal()}
       >
         Report
       </button>
-    )
-
-  return (
-    <form className="post-report-form" onSubmit={send}>
-      <label>
-        What is wrong with this post?
-        <textarea
-          value={reason}
-          onChange={event => setReason(event.target.value)}
-          maxLength={1000}
-          rows={3}
-          required
-          autoFocus
-        />
-      </label>
-      <button type="submit" className="cta-red" disabled={state === 'sending'}>
-        Send report
-      </button>
-      <button
-        type="button"
-        className="post-report"
-        onClick={() => setOpen(false)}
+      <dialog
+        ref={dialog}
+        className="report-dialog"
+        aria-label="Report this post"
+        onClick={event =>
+          event.target === dialog.current && dialog.current.close()
+        }
       >
-        Cancel
-      </button>
-    </form>
+        <form onSubmit={send}>
+          <h2>Report this post</h2>
+          <textarea
+            aria-label="What is wrong with it?"
+            placeholder="What is wrong with it?"
+            value={reason}
+            onChange={event => setReason(event.target.value)}
+            maxLength={1000}
+            rows={3}
+            required
+            autoFocus
+          />
+          <div className="report-dialog-actions">
+            <button
+              type="button"
+              className="post-report"
+              onClick={() => dialog.current.close()}
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={state === 'sending'}>
+              Send
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
   )
 }
 

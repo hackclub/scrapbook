@@ -1,10 +1,12 @@
 import Head from 'next/head'
 import Meta from '@hackclub/meta'
-import Mention from '../components/mention'
+import { StaticMention } from '../components/mention'
 import { orderBy } from 'lodash-es'
 import { getUserStreaks } from './api/streaks'
 
-const StreaksPage = ({ users = [] }) => {
+const topStreaks = (users, field) => orderBy(users, field, 'desc').slice(0, 15)
+
+const StreaksPage = ({ current = [], allTime = [] }) => {
   return (
     <>
       <Meta
@@ -18,34 +20,31 @@ const StreaksPage = ({ users = [] }) => {
       <main className="container">
         <div>
           <h2>Current</h2>
-          {orderBy(users, 'streakCount', 'desc')
-            .filter(u => u.slackID !== 'U035D3VA7R7')
-            .slice(0, 15)
-            .map(u => (
-              <div key={u.id} className="item">
-                <Mention username={u.username} />
-                <p>{u.streakCount}&nbsp;🔥</p>
-              </div>
-            ))}
+          {current.length === 0 && <p>No streaks right now. Start one!</p>}
+          {current.map(u => (
+            <div key={u.id} className="item">
+              <StaticMention user={u} />
+              <p>{u.streakCount}&nbsp;🔥</p>
+            </div>
+          ))}
         </div>
         <div>
           <h2>All time</h2>
-          {orderBy(users, 'maxStreaks', 'desc')
-            .slice(0, 15)
-            .map(u => (
-              <div key={u.id} className="item">
-                <Mention username={u.username} />
-                <p>{u.maxStreaks}&nbsp;🔥</p>
-              </div>
-            ))}
+          {allTime.map(u => (
+            <div key={u.id} className="item">
+              <StaticMention user={u} />
+              <p>{u.maxStreaks}&nbsp;🔥</p>
+            </div>
+          ))}
         </div>
       </main>
       <style jsx global>{`
         .container {
           display: grid;
           grid-template-columns: 1fr 1fr;
+          gap: 24px 64px;
           place-content: center;
-          place-items: center;
+          place-items: start center;
           place-self: center;
           max-width: 1000px !important;
           font-size: 20px !important;
@@ -66,7 +65,7 @@ const StreaksPage = ({ users = [] }) => {
           justify-content: space-between;
           align-items: center;
           margin-bottom: 0.5em;
-          width: 350px;
+          width: min(350px, calc(100vw - 48px));
         }
         @media (max-width: 800px) {
           .container {
@@ -117,13 +116,17 @@ export const getStaticProps = async () => {
     const users = await getUserStreaks()
     return {
       props: {
-        users: users ?? []
+        current: topStreaks(
+          users.filter(u => u.slackID !== 'U035D3VA7R7' && u.streakCount > 0),
+          'streakCount'
+        ),
+        allTime: topStreaks(users, 'maxStreaks')
       },
-      revalidate: 10
+      revalidate: 60
     }
   } catch {
     return {
-      props: { users: [] },
+      props: {},
       revalidate: 10
     }
   }

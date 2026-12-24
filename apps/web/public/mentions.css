@@ -20,5 +20,6 @@
 
 .mention-avatar {
   margin-right: 4px;
+  border-radius: 50%;
   object-fit: cover;
 }

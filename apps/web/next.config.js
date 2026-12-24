@@ -74,7 +74,7 @@ let nextConfig = withMDX({
         hostname: 'image.mux.com'
       }
     ],
-    formats: ['image/avif', 'image/webp']
+    formats: ['image/webp']
   },
   async rewrites() {
     return [

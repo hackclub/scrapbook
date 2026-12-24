@@ -150,7 +150,10 @@ const Post = ({
         )}
         <Content>{text}</Content>
         {(attachments.length > 0 || mux.length > 0) && (
-          <div className="post-attachments">
+          <div
+            className={`post-attachments ${visualCount > 1 ? 'post-attachments-many' : ''}`}
+            data-count={visualCount}
+          >
             {imageAttachments.map(img => (
               <a
                 key={img}
