@@ -54,6 +54,9 @@ export const getPublicFileUrl = async (urlPrivate, channel, user) => {
     },
   });
   let blob = await file.blob();
+  // slack answers with an html page when the token can't read the file
+  if (blob.size !== 19 && !/^(image\/(?!svg)|audio\/|video\/)/.test(blob.type))
+    return null;
   let mediaStream = blob.stream();
   let contentType = blob.type;
   if (blob.type === "image/heic") {

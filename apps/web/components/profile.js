@@ -29,6 +29,7 @@ const Profile = ({ closed, setMenuOpen, session }) => {
             const presignedUrl = new URL('/api/presigned-s3', location.origin)
             presignedUrl.searchParams.set('filename', file.name)
             presignedUrl.searchParams.set('filetype', file.type)
+            presignedUrl.searchParams.set('size', file.size)
 
             const response = await fetch(presignedUrl.toString(), {
               method: 'POST',

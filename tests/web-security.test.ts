@@ -27,7 +27,11 @@ const database = {
     create: mock(async args => args.data),
     update: mock(async args => args.data)
   },
-  updates: { findMany: mock(async () => []) },
+  updates: {
+    findMany: mock(async () => []),
+    findUnique: mock(async () => null),
+    delete: mock(async () => ({}))
+  },
   postReport: { updateMany: mock(async () => ({ count: 0 })) },
   accounts: {
     findUnique: mock(async () => null),
@@ -38,16 +42,27 @@ const database = {
   }
 }
 mock.module('../apps/web/lib/prisma', () => ({ default: database }))
-mock.module('../apps/web/lib/auth-session', () => ({
-  requireServerAuthSession: async (req, res) => {
-    if (!requireMutation(req, res)) return null
-    if (!currentSession) {
-      res.status(401).json({ error: true })
-      return null
-    }
-    return currentSession
+const requireSession = async (req, res) => {
+  if (!requireMutation(req, res)) return null
+  if (!currentSession) {
+    res.status(401).json({ error: true })
+    return null
   }
+  return currentSession
+}
+mock.module('../apps/web/lib/auth-session', () => ({
+  requireServerAuthSession: requireSession,
+  requireVerifiedWebUser: requireSession
 }))
+const deletedFiles = mock(async () => 0)
+mock.module('../apps/web/lib/post-files', () => ({
+  deletePostFiles: deletedFiles
+}))
+process.env.R2_ACCESS_KEY_ID = 'offline-test'
+process.env.R2_SECRET_ACCESS_KEY = 'offline-test'
+const { default: presign } = await import('../apps/web/pages/api/presigned-s3')
+const { default: deletePost } =
+  await import('../apps/web/pages/api/web/post/delete')
 const { default: editClub } =
   await import('../apps/web/pages/api/web/clubs/[id]/edit')
 const { default: removeMember } =
@@ -83,6 +98,9 @@ function response() {
     json(body) {
       this.body = body
       return this
+    },
+    send(body) {
+      return this.json(body)
     }
   }
 }
@@ -437,4 +455,38 @@ test('an RSS feed for an unknown user does not query posts', async () => {
   await rss(request({ query: { username: 'nobody' } }), res)
   expect(res.code).toBe(404)
   expect(database.updates.findMany).not.toHaveBeenCalled()
+})
+
+test('upload links only accept the declared file type and size', async () => {
+  currentSession = { user: { id: 'me' } }
+  const upload = async query => {
+    const res = response()
+    await presign(request({ query }), res)
+    return res
+  }
+  const file = { filename: 'a.png', filetype: 'image/png', size: '4' }
+  const { body } = await upload(file)
+  expect(new URL(body.signedUrl).searchParams.get('X-Amz-SignedHeaders')).toBe(
+    'content-length;content-type;host'
+  )
+  expect((await upload({ ...file, filetype: 'text/html' })).code).toBe(400)
+  expect((await upload({ ...file, size: undefined })).code).toBe(400)
+  expect((await upload({ ...file, size: String(2 ** 40) })).code).toBe(413)
+})
+
+test('deleting a post removes its videos but not files of other people', async () => {
+  currentSession = { user: { id: 'me' } }
+  const base = 'https://scrapbook.hackclub-assets.com/web/'
+  database.updates.findUnique.mockResolvedValueOnce({
+    id: 'post',
+    accountsID: 'me',
+    attachments: [base + 'me/a.mp4', base + 'victim/b.png'],
+    muxAssetIDs: ['video']
+  } as any)
+  const res = response()
+  await deletePost(request({ body: { id: 'post' } }), res)
+  expect(res.code).toBe(200)
+  expect(deletedFiles.mock.calls[0]).toMatchObject([
+    { attachments: [base + 'me/a.mp4'], muxAssetIDs: ['video'] }
+  ])
 })

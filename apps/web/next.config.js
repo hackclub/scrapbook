@@ -132,6 +132,12 @@ let nextConfig = withMDX({
         ]
       },
       {
+        source: '/admin/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" }
+        ]
+      },
+      {
         source: '/api/css',
         headers: [
           {
