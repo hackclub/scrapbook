@@ -31,18 +31,6 @@ let nextConfig = withMDX({
       },
       {
         protocol: 'https',
-        hostname: 'cloud-*.vercel.app'
-      },
-      {
-        protocol: 'https',
-        hostname: 'cloud-*.hack-club-bot.vercel.app'
-      },
-      {
-        protocol: 'https',
-        hostname: '*-hack-club-bot.vercel.app'
-      },
-      {
-        protocol: 'https',
         hostname: 'avatars.slack-edge.com'
       },
       {

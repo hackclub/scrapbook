@@ -369,7 +369,7 @@ test('avatar redirects only accept known image hosts', () => {
   for (const url of [
     'https://attacker.test/a.png',
     'http://i.imgur.com/a.png',
-    'https://cloud-x-hack-club-bot.vercel.app.attacker.test/a.png',
+    'https://cloud-x-hack-club-bot.vercel.app/a.png',
     '//attacker.test',
     null
   ])
