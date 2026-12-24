@@ -1,7 +1,6 @@
 import prisma from "../lib/prisma.js";
 import { t } from "../lib/transcript.js";
 import { getUserRecord } from "../lib/users.js";
-import { displayStreaks } from "../lib/streaks.js";
 
 export default async ({ command, respond }) => {
   // /scrappy-togglestreaks: toggle status
@@ -43,5 +42,4 @@ export default async ({ command, respond }) => {
       ),
     ]);
   }
-  await displayStreaks(user_id, record.streakCount);
 };

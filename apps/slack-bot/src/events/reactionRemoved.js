@@ -12,7 +12,7 @@ const limiter = new Bottleneck({
 export default async ({ event }) => {
   const { item, user, reaction } = event;
   const ts = item.ts;
-  limiter.schedule(async () => {
+  return limiter.schedule(async () => {
     try {
       const update = (
         await prisma.updates.findMany({

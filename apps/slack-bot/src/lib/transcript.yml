@@ -1,30 +1,29 @@
 ping: pong
-error: |
-  ERROR! ERROR! :skull:
-  ```
-  <@${this.e}>
-  ```
 messages:
   help: |
     Hello!!!!!!!!!!!!!! I'm a bot that helps you build your <https://scrapbook.hackclub.com/|Scrapbook>. Here are all the commands you can run:
 
-    - \`/scrappy-togglestreaks\`: toggles your streak count on/off in your status
+    - \`/scrappy-togglestreaks\`: shows or hides your streak on your scrapbook
     - \`/scrappy-togglestreaks all\`: opts out of streaks completely
     - \`/scrappy-setcss\`: adds a custom CSS file to your scrapbook profile. <https://scrapbook.hackclub.com/sampoder|Check out this cool example!>
-    - \`/scrappy-setdomain\`: links a custom domain to your scrapbook profile, e.g. https://zachlatta.com
     - \`/scrappy-setusername\`: change your profile username
     - \`/scrappy-setaudio\`: links an audio file to your Scrapbook. <https://scrapbook.hackclub.com/matthew|See an example here!>
-    - \`/scrappy-setwebhook\`: create a Scrappy Webhook we will make a blank fetch request to this URL every time you post
     - \`/scrappy-webring\`: adds or removes someone to your webring
 
     BTW if you want to delete or update a post you can do so by simply editing or deleting your Slack message.
 
     Learn all about Scrapbook at https://scrapbook.hackclub.com/about
     PS: for scrappy_dev, prepend the commands with \`test-\` e.g \`/test-scrappy\`
-  forget: |
-    Forgetting about all recorded scraps from....
-    uhhhh....
-    who are you?
+  forget:
+    done: |
+      Forgetting about all recorded scraps from....
+      uhhhh....
+      who are you?
+
+      (Your posts, their files and your Scrapbook account are deleted. Your Slack messages are still here.)
+    partial: Your posts and account are deleted, but some of your files couldn't be. Please ask in <#C01504DCLVD> so someone can remove them.
+    banned: You're banned from Scrapbook, so I can't delete your account. Ask in <#C01504DCLVD> if you want your posts taken down.
+    failed: Something went wrong and nothing was deleted. Please try again in a bit.
   join:
     scrapbook: |
       hey heeEEEey there <@${this.user}>, I hope you brought your gluestix and silly-scissors cuz this is the world of *SCRAPBOOKS*! To begin a magical journey,
@@ -38,7 +37,7 @@ messages:
     1: |
       Groovy! Congratulations <@${this.user}> on your first post in <#${process.env.CHANNEL}>. Your scrapbook is live at <${this.scrapbookLink}?welcome=true|${this.scrapbookLink}>!
 
-      *Next step:* Type \`/scrappy displaystreaks\` to display your streak in your status!
+      *Next step:* Type \`/scrappy\` to see what else you can do!
     2: |
       Day two already! It's felt like 100! Keep it up! I'll add that to your scrapbook at ${this.scrapbookLink}.
 
@@ -46,8 +45,6 @@ messages:
     3: |
       I'll scarf that down and add it to your scrapbook for day 3. You're moving up the ranks! ${this.scrapbookLink}
 
-      Did you know you can add a custom domain to your scrapbook? Check out <@USNPNJXNX>\'s: https://scrapbook.sampoder.com
-      Add your own domain by typing \`/scrappy setdomain\`.
     4: Hello, hello? Uh, I wanted to let you know that that's day 4 completed!!! ${this.scrapbookLink}
     5: 5 whole days of streaks! That's like one more than yesterday!!! ${this.scrapbookLink}
     6: 6 days! You've almost made it to a week!!! Don't stop now!!!! A week is 7 days by the way. ${this.scrapbookLink}
@@ -84,14 +81,12 @@ messages:
         visible: Your streak count is now visible.
         invisible: Your streak count is now invisible.
       all:
-        optin: Nice! I\'ll will start counting your streaks. from now on, they\'ll be in your status and on your scrapbook.
+        optin: Nice! I\'ll will start counting your streaks. from now on, they\'ll be on your scrapbook.
         optout: Cool beans, I\'ll stop counting your streaks.
-  delete: |
-    WoooOOOAAAh there! You can only share images, audio files, videos or links with previews in <#${process.env.CHANNEL}>! I've deleted your message:
+  nomedia: |
+    WoooOOOAAAh there! This one won't show up on your scrapbook, because it needs an image, audio file, video or a link with a preview.
 
-    ${this.text}
-
-    But feel free to repost it with an image or video and I'll let it be :eye::lips::eye:
+    Post it again with one of those and I'll add it :eye::lips::eye:
   webring:
     add: <@${this.webringUser}> has been added to your webring! Now their latest post will occasionally appear under your scrapbook updates. See them live on <${this.scrapbookLink}|your scrapbook>!
     remove: <@${this.webringUser}> has been removed from <${this.scrapbookLink}|your webring>.
@@ -136,22 +131,6 @@ messages:
     noargs: To add a Scrappy Webhook, type \`/scrappy-setwebhook\` followed by your webhook URL.
     set: |
       Ping pong! We're on the road to automation, now when ever you feed me a post I'll ping that URL :sparkles:
-  domain:
-    noargs: To link a custom domain to your scrapbook, type \`/scrappy-setdomain\` followed by the domain or subdomain you want to link. e.g. \`/scrappy-setdomain zachlatta.com\`. Then, create a CNAME record in your DNS provider for your domain and point it to \`cname.vercel-dns.com\`.
-    overlimit: Couldn't set your domain. Only 50 custom domains can be added to a project, and 50 people have already added their custom domains. <https://hackclub.slack.com/archives/C0M8PUPU6/p1602535670075000|Here's an alternative>.
-    domainerror: Couldn't set your domain \`${this.text}\`. Here's the error - \`${this.error}\`
-    domainverifyerror: Couldn't verify your domain \`${this.text}\`. Here's the error - \`${this.error}\`
-    domaindoesnotexist: |
-      Couldn't verify your domain \`${this.text}\`. Here's the error - \`${this.error}\`
-
-      Try running \`/scrappy-setdomain ${this.text}\` first.
-    domainverify: Couldn't set your domain \`${this.text}\`. You can't add a domain if it's already set to another Vercel project. Try again with a different domain.
-    domainset: |
-      Custom domain \`${this.text}\` set!
-
-      *Your next steps*: create a CNAME record in your DNS provider for your domain and point it to \`cname.vercel-dns.com\`.
-    domainverified: Your custom domain \`${this.text}\` has been verified and set!
-    debug: Error - \`${this.error}\`
   open:
     invaliduser: Hmmmmmmmm THAT'S NOT A REAL USER!!!! What are you trying to pull here????
     userArg: <@${this.userArg}>'s scrapbook is ${this.scrapbookLink}
@@ -166,15 +145,6 @@ messages:
   errors:
     filetype: WHAT THE HECK this filetype isn't supported. Make sure you\'re uploading a photo or video and try again.
     heic: WHAT THE HEIC!!!! the HEIC filetype isn't supported :(((((((( try <https://heictojpg.com|converting your image to jpg> and reuploading.
-    bigvideo: |
-      Woweee!!! What's that??? That file is so big...I don't have enough memory for it...
-
-      Since I can't download this file, I'm going to make it "public" via Slack's API and upload it to your scrapbook that way. The update will be live on your scrapbook in 30 seconds, but it'll take anywhere between 30 seconds and a few minutes for it to be viewable. I'll notify you when it's ready.
-
-      (PS: You may receive a notification from Slackbot—go ahead and ignore it.)
-    imagefail: |
-      Hmmmmm :thonkspin: I couldn't fetch your image for some reason. I'm going to try to upload your image another way. You may receive a DM from Slackbot—go ahead and ignore it. If you don't see your image live on your Scrapbook, please let <@U4QAK9SRW> know.
-    zach: Zaaaaaaaaaaaaaaaaaaaach!!!!!!!!!!!!!!! I just tried to update your streak, but <@U4QAK9SRW> reinstalled me with his Slack tokens at some point, so it didn\'t work. When you get a chance, reinstall me with your tokens and update the env variables in the Heroku deployment. Then toggle \`/scrappy displaystreaks\` off and on again.
     promise: |
       NOOOOOOOOOOOOOOOOO something went wrong!!!! <@U4QAK9SRW> fix it please
       ```

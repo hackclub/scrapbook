@@ -5,7 +5,6 @@ let commands = {
   scrappyHelp: "scrappy-help",
   scrappySetAudio: "scrappy-setaudio",
   scrappySetCSS: "scrappy-setcss",
-  scrappySetDomain: "scrappy-setdomain",
   scrappyDisplayStreaks: "scrappy-displaystreaks",
   scrappySetUsername: "scrappy-setusername",
   scrappyToggleStreaks: "scrappy-togglestreaks",

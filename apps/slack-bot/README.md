@@ -8,11 +8,10 @@ Scrappy is the Slack bot that powers [scrapbook.hackclub.com](https://scrapbook.
 
 Scrappy provides some helpful commands in Slack. These commands are also documented in our Slack if you send the message `/scrappy` in any channel.
 
-- `/scrappy-togglestreaks`: toggles your streak count on/off in your status
+- `/scrappy-togglestreaks`: shows or hides your streak on your scrapbook
 - `/scrappy-togglestreaks all`: opts out of streaks completely
 - `/scrappy-open`: opens your scrapbook (or another user's if you specify a username)
 - `/scrappy-setcss`: adds a custom CSS file to your scrapbook profile. Check out this cool example!
-- `/scrappy-setdomain`: links a custom domain to your scrapbook profile, e.g. [https://zachlatta.com](https://zachlatta.com)
 - `/scrappy-setusername`: change your profile username
 - `/scrappy-setaudio`: links an audio file to your Scrapbook. [See an example here](https://scrapbook.hackclub.com/matthew)!
 - `/scrappy-webring`: adds or removes someone to your webring

@@ -1,6 +1,9 @@
 import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 
+export const BUCKET = "hackclub-scrapbook";
+export const PUBLIC_URL = "https://scrapbook.hackclub-assets.com/";
+
 const s3 = new S3Client({
   region: "auto",
   endpoint: "https://65928e7e7265894b499567219490de12.r2.cloudflarestorage.com",
@@ -15,11 +18,13 @@ export const uploadFile = async (key, body, contentType) => {
   await new Upload({
     client: s3,
     params: {
-      Bucket: "hackclub-scrapbook",
+      Bucket: BUCKET,
       Key: key,
       Body: body,
       ContentType: contentType,
     },
   }).done();
-  return `https://scrapbook.hackclub-assets.com/${encodeURIComponent(key)}`;
+  return PUBLIC_URL + encodeURIComponent(key);
 };
+
+export default s3;

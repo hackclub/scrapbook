@@ -7,7 +7,6 @@ import { t } from "./transcript.js";
 import { SEASON_EMOJI } from "./seasons.js";
 import channelKeywords from "./channelKeywords.js";
 import { reactBasedOnKeywords } from "./reactions.js";
-import { setStatus } from "./profiles.js";
 import metrics from "../metrics.js";
 
 export const shouldUpdateStreak = async (userId, increment) => {
@@ -83,7 +82,6 @@ export const incrementStreakCount = async (userId, channel, message, ts) => {
       },
     });
     metrics.increment("streak", 1);
-    await displayStreaks(userId, updatedStreakCount);
     if (userRecord.newMember && updatedStreakCount === 1) {
       postEphemeral(channel, t("messages.streak.newstreak"), userId);
     }
@@ -133,17 +131,4 @@ export const getReplyMessage = async (user, username, day) => {
     });
   }
   return t("messages.streak." + streakNumber, { scrapbookLink, user });
-};
-
-export const displayStreaks = async (userId, streakCount) => {
-  const userRecord = await getUserRecord(userId);
-  if (!userRecord.streaksToggledOff) {
-    if (streakCount == 0 || !userRecord.displayStreak) {
-      setStatus(userId, "", "");
-    } else {
-      const statusText = "day streak in #scrapbook";
-      const statusEmoji = `:som-${streakCount > 7 ? "7+" : streakCount}:`;
-      setStatus(userId, statusText, statusEmoji);
-    }
-  }
 };

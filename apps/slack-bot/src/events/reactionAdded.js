@@ -98,7 +98,7 @@ export default async ({ event }) => {
     metrics.increment(`referrer.reaction.${reaction}`, 1);
     await createUpdate(message.files, channel, ts, item_user, message.text);
   }
-  limiter.schedule(async () => {
+  return limiter.schedule(async () => {
     const emojiRecord = await getEmojiRecord(reaction);
     const update = await prisma.updates.findFirst({
       where: {

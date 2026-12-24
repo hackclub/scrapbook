@@ -29,4 +29,10 @@ let prisma = new PrismaClient({ adapter }).$extends({
   },
 });
 
+// the prisma wrapper above turns failed queries into undefined
+export const must = (result) => {
+  if (result === undefined) throw new Error("Database query failed");
+  return result;
+};
+
 export default prisma;

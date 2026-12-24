@@ -1,14 +1,12 @@
-import prisma from "./prisma.js";
+import prisma, { must } from "./prisma.js";
 import { app } from "../app.js";
 import { sample } from "./utils.js";
+import { deleteStoredFiles } from "./stored-files.js";
 
 export const getUserRecord = async (userId) => {
   let user;
   try {
-    user = await app.client.users.profile.get({
-      token: process.env.SLACK_USER_TOKEN,
-      user: userId,
-    });
+    user = await app.client.users.profile.get({ user: userId });
   } catch {
     // console.log(userId)
     // console.error(e)
@@ -37,8 +35,8 @@ export const getUserRecord = async (userId) => {
         username: `${username}${checkIfExists != null ? `-${userId}` : ""}`,
         streakCount: 0,
         email: user.profile.email,
-        website: user.profile.fields["Xf5LNGS86L"]?.value || null,
-        github: user.profile.fields["Xf0DMHFDQA"]?.value || null,
+        website: user.profile.fields?.["Xf5LNGS86L"]?.value || null,
+        github: user.profile.fields?.["Xf0DMHFDQA"]?.value || null,
         newMember: true,
         avatar: user.profile.image_192,
         timezoneOffset: tzOffset,
@@ -79,19 +77,40 @@ export const getUserRecord = async (userId) => {
   return { ...record, slack: user };
 };
 
-export const forgetUser = async (user) => {
-  await prisma.updates.deleteMany({
-    // delete their updates...
-    where: {
-      slackID: user,
-    },
+// banned people can't be forgotten, that would clear the ban
+export const forgetUser = async (slackID) => {
+  const { account, posts } = await prisma.$transaction(async (tx) => {
+    const account = must(
+      await tx.accounts.findUnique({
+        where: { slackID },
+        select: { id: true, avatar: true, bannedAt: true },
+      }),
+    );
+    if (account?.bannedAt) return { account };
+    const where = {
+      OR: [
+        { accountsSlackID: slackID },
+        ...(account ? [{ accountsID: account.id }] : []),
+      ],
+    };
+    const posts = must(
+      await tx.updates.findMany({
+        where,
+        select: { attachments: true, muxAssetIDs: true },
+      }),
+    );
+    must(await tx.emojiReactions.deleteMany({ where: { update: where } }));
+    must(await tx.updates.deleteMany({ where }));
+    must(await tx.accounts.deleteMany({ where: { slackID } }));
+    return { account, posts };
   });
-  await prisma.accounts.deleteMany({
-    // delete their account
-    where: {
-      accountsSlackID: user,
-    },
-  });
+  if (account?.bannedAt) return "banned";
+
+  const failed = await deleteStoredFiles(
+    [account?.avatar, ...posts.flatMap((post) => post.attachments)],
+    posts.flatMap((post) => post.muxAssetIDs),
+  );
+  return failed ? "partial" : "done";
 };
 
 export const canDisplayStreaks = async (userId) => {

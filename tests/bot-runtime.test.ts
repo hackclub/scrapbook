@@ -38,6 +38,7 @@ Object.assign(process.env, {
   GRAPHITE_HOST: '127.0.0.1'
 })
 const { app } = await import('../apps/slack-bot/src/app.js')
+const { execute } = await import('../apps/slack-bot/src/app.js')
 const { t } = await import('../apps/slack-bot/src/lib/transcript.js')
 const { getPublicFileUrl, isSlackFileUrl } =
   await import('../apps/slack-bot/src/lib/files.js')
@@ -144,9 +145,7 @@ test('streak resets only message people whose streak just ended', async () => {
       })
     ),
     spyOn(prisma.accounts, 'updateMany').mockResolvedValue({ count: 1 }),
-    spyOn(app.client.chat, 'postMessage').mockResolvedValue({ ok: true }),
-    spyOn(app.client.users, 'info').mockResolvedValue({ user: {} }),
-    spyOn(app.client.users.profile, 'set').mockResolvedValue({ ok: true })
+    spyOn(app.client.chat, 'postMessage').mockResolvedValue({ ok: true })
   ]
   try {
     await resetStreaks()
@@ -181,4 +180,46 @@ test('banned accounts cannot post from Slack', async () => {
 
 test('a web page from Slack is never saved as a picture', async () => {
   expect(await getPublicFileUrl(slackFile, 'C1', 'U1')).toBeNull()
+})
+
+test('only the exact phrase asks to be forgotten', async () => {
+  const { isForgetRequest } =
+    await import('../apps/slack-bot/src/events/forget.js')
+  expect(isForgetRequest(' Forget Scrapbook ')).toBe(true)
+  for (const text of ["don't forget scrapbook!", 'forget scrapbook css', null])
+    expect(isForgetRequest(text)).toBe(false)
+})
+
+test('a failing handler is logged instead of crashing the bot', async () => {
+  const log = spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await execute(async () => {
+      throw new Error('handler failed')
+    })({ payload: { type: 'message' } })
+    expect(log).toHaveBeenCalledTimes(1)
+  } finally {
+    log.mockRestore()
+  }
+})
+
+test('forgetting a banned account deletes nothing', async () => {
+  const { default: prisma } =
+    await import('../apps/slack-bot/src/lib/prisma.js')
+  const { forgetUser } = await import('../apps/slack-bot/src/lib/users.js')
+  const remove = mock(async () => ({ count: 1 }))
+  const transaction = spyOn(prisma, '$transaction').mockImplementation(run =>
+    run({
+      accounts: {
+        findUnique: async () => ({ id: 'a', bannedAt: new Date() }),
+        deleteMany: remove
+      },
+      updates: { deleteMany: remove }
+    })
+  )
+  try {
+    expect(await forgetUser('banned')).toBe('banned')
+    expect(remove).not.toHaveBeenCalled()
+  } finally {
+    transaction.mockRestore()
+  }
 })
