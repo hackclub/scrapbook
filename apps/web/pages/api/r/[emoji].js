@@ -1,4 +1,5 @@
 import { getRawPosts, transformPost, withUsers } from '../posts'
+import { cacheFeed } from '../../../lib/cache-control'
 
 const DEFAULT_MAX_RECORDS = 200
 const HARD_MAX_RECORDS = 300
@@ -72,6 +73,7 @@ export default async (req, res) => {
             }
           : {}
       )) || []
+    cacheFeed(res)
     res.json(posts)
   } catch {
     res.status(404).json([])

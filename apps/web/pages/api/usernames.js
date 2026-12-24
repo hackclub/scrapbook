@@ -1,5 +1,6 @@
 import { map } from 'lodash-es'
 import prisma from '../../lib/prisma'
+import { cacheList } from '../../lib/cache-control'
 
 export const getUsernames = async () => {
   try {
@@ -15,6 +16,7 @@ export const getUsernames = async () => {
 export default async (req, res) => {
   try {
     const usernames = await getUsernames()
+    cacheList(res)
     res.json(usernames)
   } catch {
     res.status(404).json([])

@@ -2,6 +2,7 @@ import { getRawPosts, transformPost, withUsers } from '../../posts'
 import prisma from '../../../../lib/prisma'
 import { publicProfile } from '../../../../lib/public-profile'
 import { enrichPublicProfile } from '../../../../lib/cachet'
+import { cacheFeed } from '../../../../lib/cache-control'
 
 export const transformProfile = publicProfile
 
@@ -80,5 +81,6 @@ export default async (req, res) => {
   const posts =
     (await getPosts(profile, req.query.max ? Number(req.query.max) : null)) ||
     []
+  cacheFeed(res)
   res.json({ profile, webring, posts })
 }

@@ -1,6 +1,7 @@
 import prisma from '../../../lib/prisma'
 import { transformProfile } from './[username]/index'
 import { postLimit } from '../../../lib/pagination'
+import { cacheList } from '../../../lib/cache-control'
 
 export const getRawUsers = async (
   where = undefined,
@@ -32,6 +33,7 @@ export default async (req, res) => {
     )
 
     const users = rawUsers.map(transformProfile)
+    cacheList(res)
     res.json(users)
   } catch {
     res.status(404).json([])

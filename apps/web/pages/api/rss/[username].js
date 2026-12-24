@@ -1,5 +1,6 @@
 import RSS from 'rss'
 import { getPosts, getProfile } from '../users/[username]'
+import { cacheList } from '../../../lib/cache-control'
 
 const BASE_URL = 'https://scrapbook.hackclub.com'
 
@@ -29,6 +30,7 @@ export default async (req, res) => {
     })
   })
 
+  cacheList(res)
   res.setHeader('Content-type', 'application/rss+xml')
   res.send(feed.xml())
 }

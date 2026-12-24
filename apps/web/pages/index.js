@@ -8,6 +8,7 @@ import Footer from '../components/footer'
 import { find, compact, map, flatten } from 'lodash-es'
 import { serialize, deserialize } from 'superjson'
 import { getPosts } from './api/posts'
+import { cacheFeed } from '../lib/cache-control'
 
 const Header = ({ reactions = [], children }) => (
   <>
@@ -138,7 +139,7 @@ const IndexPage = ({ reactions = [], initialData }) => {
 
 export default IndexPage
 
-export const getServerSideProps = async context => {
+export const getServerSideProps = async ({ res }) => {
   const names = [
     'art',
     'package',
@@ -166,6 +167,7 @@ export const getServerSideProps = async context => {
         find(flatten(map(safeInitialData, 'reactions')), { name })
       )
     )
+    cacheFeed(res)
     return { props: { reactions, initialData: serialize(safeInitialData) } }
   } catch (error) {
     console.error('Failed to fetch homepage data:', error)

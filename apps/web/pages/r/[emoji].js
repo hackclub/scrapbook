@@ -17,6 +17,7 @@ import {
 } from 'lodash-es'
 import SuperJSON from 'superjson'
 import { getPosts } from '../api/r/[emoji]'
+import { cacheFeed } from '../../lib/cache-control'
 
 const HOST =
   process.env.NODE_ENV === 'development' ? '' : 'https://scrapbook.hackclub.com'
@@ -180,7 +181,7 @@ const Page = ({ status, emoji, related = [], posts = [], css }) => {
 
 export default Page
 
-export const getServerSideProps = async ({ params }) => {
+export const getServerSideProps = async ({ params, res }) => {
   const name = params.emoji.toLowerCase()
   let cssURLs = {
     gamelab: '/themes/gamelab.css',
@@ -214,6 +215,7 @@ export const getServerSideProps = async ({ params }) => {
       ),
       'name'
     )
+    cacheFeed(res)
     return {
       props: { emoji, posts: SuperJSON.stringify(posts), related, css }
     }

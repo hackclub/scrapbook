@@ -16,6 +16,7 @@ import ExamplePosts from '../../components/example-posts'
 import { externalUrl } from '../../lib/external-url'
 import FourOhFour from '../404'
 import { getPosts, getProfile } from '../api/users/[username]/index'
+import { cacheFeed } from '../../lib/cache-control'
 
 const HOST =
   process.env.NODE_ENV === 'development' ? '' : 'https://scrapbook.hackclub.com'
@@ -284,7 +285,7 @@ const UserPage = props => {
 
 export default UserPage
 
-export const getServerSideProps = async ({ params }) => {
+export const getServerSideProps = async ({ params, res }) => {
   if (params.username?.length < 2) return { notFound: true }
   const profile = await getProfile(params.username)
   if (!profile || !profile?.username) return { notFound: true }
@@ -317,6 +318,7 @@ export const getServerSideProps = async ({ params }) => {
       webring = webring.filter(Boolean)
     }
 
+    cacheFeed(res)
     return {
       props: { profile, webring, heatmap, posts }
     }

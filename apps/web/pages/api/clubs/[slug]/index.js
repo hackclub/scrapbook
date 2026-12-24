@@ -2,6 +2,7 @@ import { getRawPosts, transformPost, withUsers } from '../../posts'
 import prisma from '../../../../lib/prisma'
 import { identicon } from '../../../../lib/avatar'
 import { profileAvatar } from '../../../../lib/cachet'
+import { cacheFeed } from '../../../../lib/cache-control'
 
 export const getClub = async (value, field = 'slug') => {
   let where = {}
@@ -73,5 +74,6 @@ export default async (req, res) => {
     return res.status(404).json({ status: 404, error: 'Cannot locate club' })
   const posts =
     (await getPosts(club, req.query.max ? Number(req.query.max) : null)) || []
+  cacheFeed(res)
   res.json({ club, posts })
 }
