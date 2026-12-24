@@ -34,18 +34,20 @@ const Profile = ({ closed, setMenuOpen, session }) => {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' }
             })
-            const { signedUrl } = await response.json()
+            const { signedUrl, url } = await response.json()
             if (!response.ok || !signedUrl) {
               throw new Error('Failed to get upload URL')
             }
 
             // file blob
             const blob = new Blob([fileData], { type: file.type })
-            await fetch(signedUrl, {
+            const upload = await fetch(signedUrl, {
               method: 'PUT',
               body: blob
             })
-            setDataValue('avatar', signedUrl.split('?')[0])
+            if (!upload.ok) throw new Error('Upload failed')
+
+            setDataValue('avatar', url)
             resolve()
           } catch (e) {
             reject(e)

@@ -1,13 +1,8 @@
 import { DeleteObjectCommand } from '@aws-sdk/client-s3'
 import Mux from '@mux/ts'
 import prisma from './prisma'
-import s3 from './s3'
-
-const BUCKET = 'scrapbook-into-the-redwoods'
-const HOSTS = [
-  `${BUCKET}.s3.amazonaws.com`,
-  `${BUCKET}.s3.us-east-1.amazonaws.com`
-]
+import s3, { BUCKET } from './s3'
+import { UPLOAD_HOST } from './uploads'
 
 const mux = new Mux({
   tokenId: process.env.MUX_TOKEN_ID,
@@ -17,16 +12,12 @@ const mux = new Mux({
 async function deleteUpload(attachment) {
   if (!URL.canParse(attachment)) return
   const url = new URL(attachment)
-  if (!HOSTS.includes(url.hostname)) return
+  if (url.hostname !== UPLOAD_HOST) return
 
   // old posts can point at files that belong to someone else
-  const copies = [
-    attachment,
-    ...HOSTS.map(host => `https://${host}${url.pathname}`)
-  ]
   const [posts, avatars] = await Promise.all([
-    prisma.updates.count({ where: { attachments: { hasSome: copies } } }),
-    prisma.accounts.count({ where: { avatar: { in: copies } } })
+    prisma.updates.count({ where: { attachments: { has: attachment } } }),
+    prisma.accounts.count({ where: { avatar: attachment } })
   ])
   if (posts || avatars) return
 

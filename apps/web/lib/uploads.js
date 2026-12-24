@@ -1,14 +1,10 @@
-const UPLOAD_HOSTS = new Set([
-  'scrapbook-into-the-redwoods.s3.amazonaws.com',
-  'scrapbook-into-the-redwoods.s3.us-east-1.amazonaws.com'
-])
+export const UPLOAD_HOST = 'scrapbook.hackclub-assets.com'
 
 export function ownedUploadKey(value, accountId) {
   if (!accountId) return null
   try {
     const url = new URL(value)
-    if (url.protocol !== 'https:' || !UPLOAD_HOSTS.has(url.hostname))
-      return null
+    if (url.protocol !== 'https:' || url.hostname !== UPLOAD_HOST) return null
     const key = decodeURIComponent(url.pathname.slice(1))
     return key.startsWith(`web/${accountId}/`) && !key.split('/').includes('..')
       ? key

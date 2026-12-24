@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
+import { UPLOAD_HOST } from './uploads'
 
 const AVATAR_HOSTS = new Set([
   'avatars.slack-edge.com',
   'cachet.hackclub.com',
   'dl.airtable.com',
   'i.imgur.com',
-  'scrapbook-into-the-redwoods.s3.amazonaws.com',
-  'scrapbook-into-the-redwoods.s3.us-east-1.amazonaws.com',
+  UPLOAD_HOST,
   'secure.gravatar.com',
   'www.gravatar.com'
 ])
