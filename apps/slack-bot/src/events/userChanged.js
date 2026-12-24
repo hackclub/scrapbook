@@ -42,7 +42,7 @@ export default async ({ event }) => {
       where: { slackID: user.id },
       data: {
         timezoneOffset: info.user?.tz_offset,
-        timezone: info.user?.tz.replace(`\\`, ""),
+        timezone: info.user?.tz.replaceAll("\\", ""),
         avatar: user.profile.image_192,
         email: user.profile.fields.email,
         website: user.profile.fields["Xf5LNGS86L"]?.value || undefined,

@@ -1,11 +1,9 @@
 import Head from 'next/head'
 import Meta from '@hackclub/meta'
-import { useRouter } from 'next/router'
 import { EmojiImg } from '../../components/emoji'
 import { Epoch, EpochBA, EpochTX, EpochVT } from '../../components/epoch'
 import { SummerOfMaking } from '../../components/summer-of-making'
 import Feed from '../../components/feed'
-import Message from '../../components/message'
 import Reaction from '../../components/reaction'
 import FourOhFour from '../404'
 import {
@@ -18,6 +16,7 @@ import {
   orderBy
 } from 'lodash-es'
 import SuperJSON from 'superjson'
+import { getPosts } from '../api/r/[emoji]'
 
 const HOST =
   process.env.NODE_ENV === 'development' ? '' : 'https://scrapbook.hackclub.com'
@@ -149,15 +148,11 @@ const Footer = ({ reactions = [] }) => (
 )
 
 const Page = ({ status, emoji, related = [], posts = [], css }) => {
-  const router = useRouter()
-
   if (status === 404) {
     return <FourOhFour />
   }
 
-  if (router.isFallback) {
-    return <Message text="Loading…" />
-  } else if (emoji) {
+  if (emoji) {
     return (
       <Feed
         initialData={
@@ -185,35 +180,7 @@ const Page = ({ status, emoji, related = [], posts = [], css }) => {
 
 export default Page
 
-export const getStaticPaths = async () => {
-  const names = [
-    'summer-of-making',
-    'art',
-    'package',
-    'hardware',
-    'swift',
-    'vercel',
-    'js',
-    'rustlang',
-    'slack',
-    'github',
-    'vsc',
-    'car',
-    'musical_note',
-    'robot_face',
-    'birthday',
-    'gamelab',
-    'epoch',
-    'epoch-ba',
-    'epoch-vt',
-    'epoch-tx'
-  ]
-  const paths = names.map(emoji => ({ params: { emoji } }))
-  return { paths, fallback: true }
-}
-
-export const getStaticProps = async ({ params }) => {
-  const { getPosts } = require('../api/r/[emoji]')
+export const getServerSideProps = async ({ params }) => {
   const name = params.emoji.toLowerCase()
   let cssURLs = {
     gamelab: '/themes/gamelab.css',
@@ -223,8 +190,7 @@ export const getStaticProps = async ({ params }) => {
 
   let css = cssURLs[name] || ''
 
-  const lost = { props: { status: 404 }, revalidate: 1 }
-  if (name.length < 2) return console.error('No emoji') || lost
+  if (name.length < 2) return { notFound: true }
 
   try {
     const posts = await getPosts(
@@ -238,7 +204,7 @@ export const getStaticProps = async ({ params }) => {
           }
         : {}
     )
-    if (!posts || posts.length === 0) return lost
+    if (!posts || posts.length === 0) return { notFound: true }
     const allReactions = flatten(map(posts, 'reactions'))
     const emoji = find(allReactions, { name })
     const related = orderBy(
@@ -249,14 +215,12 @@ export const getStaticProps = async ({ params }) => {
       'name'
     )
     return {
-      props: { emoji, posts: SuperJSON.stringify(posts), related, css },
-      revalidate: 1
+      props: { emoji, posts: SuperJSON.stringify(posts), related, css }
     }
   } catch {
     // console.error(error)
     return {
-      props: { emoji: { name }, posts: SuperJSON.stringify([]), css },
-      revalidate: 1
+      props: { emoji: { name }, posts: SuperJSON.stringify([]), css }
     }
   }
 }

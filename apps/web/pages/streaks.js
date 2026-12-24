@@ -2,6 +2,7 @@ import Head from 'next/head'
 import Meta from '@hackclub/meta'
 import Mention from '../components/mention'
 import { orderBy } from 'lodash-es'
+import { getUserStreaks } from './api/streaks'
 
 const StreaksPage = ({ users = [] }) => {
   return (
@@ -113,8 +114,7 @@ export default StreaksPage
 
 export const getStaticProps = async () => {
   try {
-    const streaks = require('./api/streaks')
-    const users = await streaks.getUserStreaks()
+    const users = await getUserStreaks()
     return {
       props: {
         users: users ?? []

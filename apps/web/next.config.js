@@ -1,13 +1,8 @@
 const path = require('path')
-const { config } = require('dotenv')
 const withMDX = require('@next/mdx')({ extension: /\.mdx?$/ })
 const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE == 'true'
 })
-
-// load environment variables
-config({ quiet: true })
-const BASE_URL = process.env.APP_URL
 
 let nextConfig = withMDX({
   outputFileTracingRoot: path.join(__dirname, '../..'),
@@ -102,30 +97,12 @@ let nextConfig = withMDX({
       { source: '/summer', destination: '/r/summer-of-making' },
       { source: '/new', destination: '/' },
       {
-        source: '/attachments/:path*',
-        destination: 'https://dl.airtable.com/.attachmentThumbnails/:path*'
+        source: '/avatar/:username',
+        destination: '/api/users/:username/avatar'
       },
       {
-        source: '/customizer',
-        destination: 'https://scrapbook-customizer.vercel.app/'
-      },
-      {
-        source: '/customizer/(.*)',
-        destination: 'https://scrapbook-customizer.vercel.app/$1'
-      },
-      {
-        source: '/avatar/(.*)',
-        // destination: 'https://scrapbook.hackclub.com/api/users/$1/avatar'
-        destination: `https://${BASE_URL}/api/users/$1/avatar`
-      },
-      {
-        source: '/(.*).png',
-        // destination: 'https://scrapbook.hackclub.com/api/users/$1/avatar'
-        destination: `https://${BASE_URL}/api/users/$1/avatar`
-      },
-      {
-        source: '/api/emoji',
-        destination: 'https://badger.hackclub.dev/api/emoji'
+        source: '/:username.png',
+        destination: '/api/users/:username/avatar'
       },
       {
         source: '/:username.rss',
@@ -141,19 +118,33 @@ let nextConfig = withMDX({
       }
     ]
   },
+  async redirects() {
+    return [
+      {
+        source: '/attachments/:path*',
+        destination: 'https://dl.airtable.com/.attachmentThumbnails/:path*',
+        permanent: false
+      },
+      {
+        source: '/customizer/:path*',
+        destination: 'https://scrapbook-customizer.vercel.app/:path*',
+        permanent: false
+      },
+      {
+        source: '/api/emoji',
+        destination: 'https://badger.hackclub.dev/api/emoji',
+        permanent: false
+      }
+    ]
+  },
   async headers() {
     return [
       {
         source: '/(.*)',
-        headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }]
-      },
-      {
-        source: '/api/emoji',
         headers: [
-          {
-            key: 'Cache-Control',
-            value: 'max-age=1000, stale-while-revalidate'
-          }
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
         ]
       },
       {
@@ -162,22 +153,6 @@ let nextConfig = withMDX({
           {
             key: 'Cache-Control',
             value: 'private, no-store, max-age=0'
-          },
-          {
-            key: 'X-Content-Type-Options',
-            value: 'nosniff'
-          }
-        ]
-      },
-      {
-        source: '/attachments/(.+)',
-        headers: [
-          { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },
-          { key: 'Access-Control-Allow-Headers', value: 'Content-Type' },
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=60000, immutable'
           }
         ]
       }

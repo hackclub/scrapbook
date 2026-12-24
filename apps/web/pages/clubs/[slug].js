@@ -9,14 +9,18 @@ import Message from '../../components/message'
 import Post from '../../components/post'
 import ExamplePosts from '../../components/example-posts'
 import FourOhFour from '../404'
+import { externalUrl } from '../../lib/external-url'
 import { useSession } from '../../lib/auth-client'
 import { ClubsEditPopup } from '../../components/clubs-edit-popup'
 import { ClubsMemberPopup } from '../../components/clubs-member-popup'
+import { getClub, getPosts } from '../api/clubs/[slug]/index'
 
 const HOST =
   process.env.NODE_ENV === 'development' ? '' : 'https://scrapbook.hackclub.com'
 
 const Club = ({ club = {}, posts = [], children, session }) => {
+  const github = externalUrl(club.github)
+  const website = externalUrl(club.website)
   const [clubsEditOpen, setClubsEditOpen] = useState(false)
   const [clubsMemberOpen, setClubsMemberOpen] = useState(false)
   return (
@@ -82,24 +86,24 @@ const Club = ({ club = {}, posts = [], children, session }) => {
               <h1 className="header-title-name club-name">{club.name}</h1>
               <div className="header-content">
                 <div className="header-links">
-                  {club.github && (
+                  {github && (
                     <a
-                      href={club.github}
+                      href={github.href}
                       target="_blank"
                       className="header-link club-header-link header-link-github"
                     >
                       <Icon size={24} glyph="github" />
-                      {new URL(club.github).pathname}
+                      {github.pathname}
                     </a>
                   )}
-                  {club.website && (
+                  {website && (
                     <a
-                      href={club.website}
+                      href={website.href}
                       target="_blank"
                       className="header-link club-header-link header-link-website"
                     >
                       <Icon size={24} glyph="link" />
-                      {normalizeUrl(club.website, { stripProtocol: true })}
+                      {(website.host + website.pathname).replace(/\/$/, '')}
                     </a>
                   )}
                 </div>
@@ -233,9 +237,7 @@ const Page = ({ slug = '', router = {}, initialData = {} }) => {
 const UserPage = props => {
   const router = useRouter()
 
-  if (router.isFallback) {
-    return <Message text="Loading…" />
-  } else if (props.club?.slug) {
+  if (props.club?.slug) {
     return (
       <Page username={props.club.slug} router={router} initialData={props} />
     )
@@ -246,26 +248,19 @@ const UserPage = props => {
 
 export default UserPage
 
-export const getStaticPaths = async () => {
-  const paths = []
-  return { paths, fallback: true }
-}
-
-export const getStaticProps = async ({ params }) => {
-  const { getClub, getPosts } = require('../api/clubs/[slug]/index')
-  if (params.slug?.length < 2) return console.error('No slug!') || { props: {} }
+export const getServerSideProps = async ({ params }) => {
+  if (params.slug?.length < 2) return { notFound: true }
 
   const club = await getClub(params.slug)
-  if (!club || !club?.slug) return console.error('No club!') || { props: {} }
+  if (!club || !club?.slug) return { notFound: true }
 
   try {
     const posts = await getPosts(club)
     return {
-      props: { club, posts },
-      revalidate: 1
+      props: { club, posts }
     }
   } catch {
     // console.error(error)
-    return { props: { club }, revalidate: 1 }
+    return { props: { club } }
   }
 }

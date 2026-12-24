@@ -67,7 +67,5 @@ jobs:
           context: .
           file: apps/${{ matrix.app }}/Dockerfile
           push: false
-          secrets: |
-            APP_URL=ci.invalid
           cache-from: type=gha,scope=scrapbook-${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=scrapbook-${{ matrix.app }}

@@ -4,9 +4,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import Meta from '@hackclub/meta'
 import Icon from '@hackclub/icons'
-import Message from '../../components/message'
 import Posts from '../../components/posts'
 import FourOhFour from '../404'
+import { getProfile, getMentions } from '../api/users/[username]/index'
 
 const HOST =
   process.env.NODE_ENV === 'development' ? '' : 'https://scrapbook.hackclub.com'
@@ -125,9 +125,7 @@ const Page = ({ username = '', router = {}, initialData = {} }) => {
 const Mentions = props => {
   const router = useRouter()
 
-  if (router.isFallback) {
-    return <Message text="Loading…" color1="cyan" color2="blue" />
-  } else if (props.profile?.username) {
+  if (props.profile?.username) {
     return (
       <Page
         username={props.profile.username}
@@ -142,27 +140,19 @@ const Mentions = props => {
 
 export default Mentions
 
-export const getStaticPaths = async () => {
-  return { paths: [], fallback: true }
-}
-
-export const getStaticProps = async ({ params }) => {
-  const { getProfile, getMentions } = require('../api/users/[username]/index')
-  if (params.username?.length < 2)
-    return console.error('No username') || { props: {} }
+export const getServerSideProps = async ({ params }) => {
+  if (params.username?.length < 2) return { notFound: true }
 
   const profile = await getProfile(params.username)
-  if (!profile || !profile?.username)
-    return console.error('No profile') || { props: {} }
+  if (!profile || !profile?.username) return { notFound: true }
 
   try {
     const posts = await getMentions(profile)
     return {
-      props: { profile, posts },
-      revalidate: 1
+      props: { profile, posts }
     }
   } catch {
     // console.error(error)
-    return { props: { profile }, revalidate: 1 }
+    return { props: { profile } }
   }
 }

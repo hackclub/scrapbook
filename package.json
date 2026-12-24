@@ -31,7 +31,11 @@
     "bun": ">=1 <2"
   },
   "devDependencies": {
-    "oxfmt": "^0.73.0",
-    "oxlint": "^1.88.0"
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.24.7"
   }
 }

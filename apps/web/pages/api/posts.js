@@ -1,5 +1,4 @@
-import { find, compact } from 'lodash-es'
-import { getRawUsers } from './users'
+import { compact, map } from 'lodash-es'
 import prisma from '../../lib/prisma'
 import { publicProfile } from '../../lib/public-profile'
 import { postLimit } from '../../lib/pagination'
@@ -102,22 +101,30 @@ export const transformPost = p => {
   }
 }
 
+export const withUsers = async posts => {
+  const users = await prisma.accounts.findMany({
+    where: {
+      OR: [
+        { id: { in: compact(map(posts, 'accountsID')) } },
+        { slackID: { in: compact(map(posts, 'accountsSlackID')) } }
+      ]
+    }
+  })
+  const byId = new Map(users.map(user => [user.id, user]))
+  const bySlackID = new Map(users.map(user => [user.slackID, user]))
+  return posts.map(post => ({
+    ...post,
+    user:
+      byId.get(post.accountsID) ||
+      (post.accountsSlackID && bySlackID.get(post.accountsSlackID)) ||
+      null
+  }))
+}
+
 export const getPosts = async (where = {}, max = null, api = false) => {
-  const users = await getRawUsers()
   try {
-    const posts = await getRawPosts(max, { where }, api).then(posts =>
-      posts
-        .map(p => {
-          p.user = find(
-            users,
-            p.accountsID ? { id: p.accountsID } : { slackID: p.accountsSlackID }
-          )
-          return p
-        })
-        //.filter(p => !isEmpty(p.user))
-        .map(p => transformPost(p))
-    )
-    return posts
+    const posts = await withUsers(await getRawPosts(max, { where }, api))
+    return posts.map(p => transformPost(p))
   } catch (e) {
     throw Error(e)
   }

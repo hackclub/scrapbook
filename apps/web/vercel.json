@@ -1,9 +1,0 @@
-{
-  "github": { "silent": true },
-  "crons": [
-    {
-      "path": "/api/web/streaks",
-      "schedule": "0 * * * *"
-    }
-  ]
-}

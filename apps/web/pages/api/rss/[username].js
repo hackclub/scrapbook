@@ -1,29 +1,28 @@
 import RSS from 'rss'
-import { getPosts } from '../users/[username]'
-import { BASE_URL } from '../../../lib/util'
+import { getPosts, getProfile } from '../users/[username]'
+
+const BASE_URL = 'https://scrapbook.hackclub.com'
 
 export default async (req, res) => {
-  const { username } = req.query
+  const profile = await getProfile(req.query.username)
+  if (!profile?.username) return res.status(404).send('User not found')
+  const { username } = profile
 
   const feed = new RSS({
     title: `${username}'s Hack Club Scrapbook`,
-    // feed_url: `https://scrapbook.hackclub.com/${username}.rss`,
-    // site_url: 'https://scrapbook.hackclub.com'
-    feed_url: `https://${BASE_URL}/${username}.rss`,
-    site_url: 'https://' + BASE_URL
+    feed_url: `${BASE_URL}/${username}.rss`,
+    site_url: BASE_URL
   })
 
-  const posts = await getPosts({ username })
+  const posts = await getPosts(profile)
 
   posts.forEach(({ text, attachments, mux }) => {
     feed.item({
       title: `${username}'s scrapbook update`,
       description: text,
       enclosure: attachments[0]
-        ? {
-            url: attachments[0]
-          }
-        : {
+        ? { url: attachments[0] }
+        : mux[0] && {
             url: `https://image.mux.com/${mux[0]}/thumbnail.jpg?width=512&fit_mode=pad&time=0`,
             type: 'image/jpg'
           }

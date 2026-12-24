@@ -1,8 +1,6 @@
-import { find, isEmpty } from 'lodash-es'
-import { getRawPosts, transformPost } from '../../posts'
+import { getRawPosts, transformPost, withUsers } from '../../posts'
 import prisma from '../../../../lib/prisma'
-import { getRawUsers } from '../../users'
-import { emailToPfp } from '../../../../lib/email'
+import { identicon } from '../../../../lib/avatar'
 import { profileAvatar } from '../../../../lib/cachet'
 
 export const getClub = async (value, field = 'slug') => {
@@ -19,8 +17,8 @@ export const getClub = async (value, field = 'slug') => {
               avatar: true,
               slackID: true,
               username: true,
-              email: true,
-              updates: true
+              id: true,
+              _count: { select: { updates: true } }
             }
           }
         }
@@ -34,11 +32,8 @@ export const getClub = async (value, field = 'slug') => {
       ...member,
       account: {
         ...member.account,
-        avatar:
-          profileAvatar(member.account) ||
-          emailToPfp(member.account.email || ''),
-        email: null,
-        updates: member.account.updates.length
+        avatar: profileAvatar(member.account) || identicon(member.account.id),
+        updates: member.account._count.updates
       }
     }))
     return club && club?.slug ? club : {}
@@ -61,14 +56,8 @@ export const getPosts = async (club, max = null) => {
       // console.error('Could not fetch posts');
     }
 
-    const users = await getRawUsers()
-
-    const clubUpdates = allUpdates
-      .map(p => {
-        p.user = find(users, { id: p.accountsID }) || {}
-        return p
-      })
-      .filter(p => !isEmpty(p.user))
+    const clubUpdates = (await withUsers(allUpdates))
+      .filter(p => p.user)
       .map(p => transformPost(p))
 
     return clubUpdates
