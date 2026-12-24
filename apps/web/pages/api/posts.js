@@ -1,4 +1,5 @@
 import { compact, map } from 'lodash-es'
+import { emojiUrl } from '../../lib/cachet'
 import prisma from '../../lib/prisma'
 import { publicProfile } from '../../lib/public-profile'
 import { postLimit } from '../../lib/pagination'
@@ -54,9 +55,12 @@ export const transformReactions = (raw = []) =>
       try {
         const { name, emojiSource } = emoji.EmojiType
         if (name === 'aom') return null
-        const obj = { name, usersReacted: emoji.usersReacted }
-        obj[emojiSource.startsWith('http') ? 'url' : 'char'] = emojiSource
-        return obj
+        const image = !emojiSource || /^(https?|alias):/.test(emojiSource)
+        return {
+          name,
+          usersReacted: emoji.usersReacted,
+          ...(image ? { url: emojiUrl(name) } : { char: emojiSource })
+        }
       } catch {
         return null
       }

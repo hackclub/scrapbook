@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { UPLOAD_HOST } from './uploads'
 
+export const SITE_IMAGES = 'https://scrapbook.hackclub.com/api/cachet/'
+
 const AVATAR_HOSTS = new Set([
   'avatars.slack-edge.com',
   'cachet.hackclub.com',
@@ -18,6 +20,7 @@ export const identicon = id =>
 
 export function isAvatarUrl(value) {
   if (!URL.canParse(value)) return false
-  const { protocol, hostname } = new URL(value)
+  const { protocol, hostname, href } = new URL(value)
+  if (href.startsWith(SITE_IMAGES)) return true
   return protocol === 'https:' && AVATAR_HOSTS.has(hostname)
 }
