@@ -3,13 +3,12 @@ const profiles = new Map()
 const validSlackId = id =>
   typeof id === 'string' && /^[UW][A-Z0-9]{8,}$/.test(id)
 
-// Keep uploaded/custom avatars; let Cachet refresh Slack-hosted avatars without
-// exposing an email hash or requiring Slack credentials on the website.
+// gravatar urls contain an md5 of the email, so serve those through cachet too
 export function profileAvatar(profile) {
   const avatar = profile?.avatar
   if (
     validSlackId(profile?.slackID) &&
-    (!avatar || /^https:\/\/[^/]*slack-edge\.com\//.test(avatar))
+    (!avatar || /^https:\/\/[^/]*(slack-edge|gravatar)\.com\//.test(avatar))
   )
     return `https://cachet.hackclub.com/users/${profile.slackID}/r`
   return avatar || null

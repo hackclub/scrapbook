@@ -79,10 +79,10 @@ export const ClubsMemberPopup = ({ closed, setClubsOpen, session, club }) => {
           >
             <div style={{ paddingRight: '16px' }}>
               <input
-                placeholder="harold@hackclub.com"
+                placeholder="Scrapbook username"
                 required
                 style={{ background: 'var(--colors-background)' }}
-                {...useField('email', 'email', true)}
+                {...useField('username', 'text', true)}
               />
             </div>
             <div

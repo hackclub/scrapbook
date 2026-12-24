@@ -1,6 +1,4 @@
-import { find, isEmpty } from 'lodash-es'
-import { getRawUsers } from '../users/index'
-import { getRawPosts, transformPost } from '../posts'
+import { getRawPosts, transformPost, withUsers } from '../posts'
 
 const DEFAULT_MAX_RECORDS = 200
 const HARD_MAX_RECORDS = 300
@@ -35,7 +33,6 @@ export const getPosts = async (
   where = {}
 ) => {
   try {
-    const users = await getRawUsers()
     const allUpdates = await getRawPosts(maxRecords, {
       where: {
         emojiReactions: {
@@ -47,12 +44,8 @@ export const getPosts = async (
       }
     })
 
-    return allUpdates
-      .map(p => {
-        p.user = find(users, { slackID: p.accountsSlackID }) || {}
-        return p
-      })
-      .filter(p => !isEmpty(p.user))
+    return (await withUsers(allUpdates))
+      .filter(p => p.user)
       .map(p => transformPost(p))
       .map(sanitizePost)
   } catch (err) {

@@ -141,21 +141,6 @@ export const ClubsEditPopup = ({ closed, setClubsOpen, session, club }) => {
                 {...useField('cssURL')}
               />
             </div>
-            <div style={{ paddingRight: '16px' }}>
-              <label
-                style={{
-                  display: 'inline-block',
-                  fontSize: '1.1em'
-                }}
-              >
-                Custom Domain <Optional />
-              </label>
-              <input
-                placeholder="scrapbook.happy.hackclub.com"
-                type="url"
-                {...useField('customDomain')}
-              />
-            </div>
             <div style={{ paddingRight: '16px', gridColumn: `1 / span 2` }}>
               <label
                 style={{

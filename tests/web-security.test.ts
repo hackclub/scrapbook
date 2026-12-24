@@ -4,6 +4,7 @@ import { postLimit } from '../apps/web/lib/pagination'
 import { requireMutation } from '../apps/web/lib/request-security'
 import { publicProfile } from '../apps/web/lib/public-profile'
 import { profileInput } from '../apps/web/lib/profile-input'
+import { isAvatarUrl } from '../apps/web/lib/avatar'
 import { ownedUploadKey } from '../apps/web/lib/uploads'
 import { enrichPublicProfile, profileAvatar } from '../apps/web/lib/cachet'
 
@@ -13,11 +14,25 @@ const database = {
     findFirst: mock(async () => ({ id: 'club-a', customDomain: null })),
     update: mock(async args => args.data)
   },
-  clubMember: { deleteMany: mock(async () => ({ count: 0 })) },
+  clubMember: {
+    deleteMany: mock(async () => ({ count: 0 })),
+    create: mock(async args => args.data)
+  },
+  emojiType: {
+    findUnique: mock(async () => null),
+    create: mock(async args => args.data)
+  },
+  emojiReactions: {
+    findFirst: mock(async () => null),
+    create: mock(async args => args.data),
+    update: mock(async args => args.data)
+  },
+  updates: { findMany: mock(async () => []) },
   accounts: {
     findUnique: mock(async () => null),
     create: mock(async args => args.data),
-    findFirst: mock(async () => ({ id: 'me', customDomain: null })),
+    findFirst: mock(async () => null),
+    findMany: mock(async () => []),
     update: mock(async args => args.data)
   }
 }
@@ -38,6 +53,12 @@ const { default: removeMember } =
   await import('../apps/web/pages/api/web/clubs/[id]/remove-member')
 const { default: editProfile } =
   await import('../apps/web/pages/api/web/profile/edit')
+const { default: addMember } =
+  await import('../apps/web/pages/api/web/clubs/[id]/add-member')
+const { default: newReaction } =
+  await import('../apps/web/pages/api/web/reactions/new')
+const { withUsers } = await import('../apps/web/pages/api/posts')
+const { default: rss } = await import('../apps/web/pages/api/rss/[username]')
 const originalFetch = globalThis.fetch
 
 afterEach(() => {
@@ -120,10 +141,7 @@ test('club edits reject signed-in non-admins before database or domain calls', a
     new Error('Must not call Vercel')
   )
   const res = response()
-  await editClub(
-    request({ body: { id: 'club-a', customDomain: 'evil.test' } }),
-    res
-  )
+  await editClub(request({ body: { id: 'club-a', name: 'Taken over' } }), res)
   expect(res.code).toBe(403)
   expect(database.club.findFirst).not.toHaveBeenCalled()
   expect(database.club.update).not.toHaveBeenCalled()
@@ -210,8 +228,8 @@ for (const body of [
   { website: 'javascript:alert(1)?https://example.com' },
   { website: 'data:text/html,hello' },
   { avatar: 'file:///etc/hostname' },
-  { cssURL: 'https://attacker.test/style.css' },
-  { customDomain: 'a.test&teamId=evil' }
+  { avatar: 'https://attacker.test/pixel.png' },
+  { cssURL: 'https://attacker.test/style.css' }
 ])
   test('profile URL validation rejects executable and untrusted destinations', () => {
     expect(() => profileInput(body)).toThrow()
@@ -331,4 +349,90 @@ test('Better Auth rejects client identity escalation while first login persists 
     if (previousRedirect === undefined) delete process.env.IDENTITY_REDIRECT_URI
     else process.env.IDENTITY_REDIRECT_URI = previousRedirect
   }
+})
+
+test('avatars never expose an email hash', () => {
+  const gravatar = 'https://secure.gravatar.com/avatar/0123456789abcdef.jpg'
+  expect(profileAvatar({ slackID: 'U0123456789', avatar: gravatar })).toBe(
+    'https://cachet.hackclub.com/users/U0123456789/r'
+  )
+  const profile = { id: 'account', username: 'test' }
+  expect(publicProfile({ ...profile, email: 'a@example.test' }).avatar).toBe(
+    publicProfile({ ...profile, email: 'b@example.test' }).avatar
+  )
+})
+
+test('avatar redirects only accept known image hosts', () => {
+  expect(isAvatarUrl('https://avatars.slack-edge.com/a.png')).toBe(true)
+  for (const url of [
+    'https://attacker.test/a.png',
+    'http://i.imgur.com/a.png',
+    'https://cloud-x-hack-club-bot.vercel.app.attacker.test/a.png',
+    '//attacker.test',
+    null
+  ])
+    expect(isAvatarUrl(url)).toBe(false)
+})
+
+test('adding a member takes a username and never creates or looks up by email', async () => {
+  currentSession = {
+    user: { id: 'me', ClubMember: [{ clubId: 'club-a', admin: true }] }
+  }
+  const byEmail = response()
+  await addMember(request({ body: { email: 'victim@example.test' } }), byEmail)
+  expect(byEmail.code).toBe(400)
+  expect(database.accounts.findUnique).not.toHaveBeenCalled()
+
+  const unknown = response()
+  await addMember(request({ body: { username: 'nobody' } }), unknown)
+  expect(unknown.code).toBe(404)
+  expect(database.accounts.create).not.toHaveBeenCalled()
+
+  database.accounts.findUnique.mockResolvedValueOnce({
+    id: 'friend',
+    ClubMember: []
+  } as any)
+  const added = response()
+  await addMember(
+    request({ body: { username: '@friend', admin: 'yes' } }),
+    added
+  )
+  expect(added.body).toEqual({ added: true })
+  expect(database.clubMember.create.mock.calls[0][0].data).toEqual({
+    clubId: 'club-a',
+    accountId: 'friend',
+    admin: false
+  })
+})
+
+test('reactions cannot register an arbitrary image as an emoji', async () => {
+  currentSession = { user: { id: 'me' } }
+  const query = { post: 'post', emojiName: 'custom' }
+  for (const emoji of ['https://attacker.test/pixel.png', 'text', undefined]) {
+    const res = response()
+    await newReaction(request({ query: { ...query, emoji } }), res)
+    expect(res.code).toBe(400)
+  }
+  expect(database.emojiType.create).not.toHaveBeenCalled()
+  const res = response()
+  await newReaction(request({ query: { ...query, emoji: '❤️' } }), res)
+  expect(res.code).toBe(200)
+  expect(database.emojiReactions.create).toHaveBeenCalledTimes(1)
+})
+
+test('posts without a Slack id are not attributed to another web-only user', async () => {
+  database.accounts.findMany.mockResolvedValueOnce([
+    { id: 'other', slackID: null }
+  ] as any)
+  const [post] = await withUsers([
+    { id: 'post', accountsID: 'missing', accountsSlackID: null }
+  ])
+  expect(post.user).toBeNull()
+})
+
+test('an RSS feed for an unknown user does not query posts', async () => {
+  const res = { ...response(), send: mock(() => {}) }
+  await rss(request({ query: { username: 'nobody' } }), res)
+  expect(res.code).toBe(404)
+  expect(database.updates.findMany).not.toHaveBeenCalled()
 })

@@ -1,6 +1,4 @@
-import { find, isEmpty } from 'lodash-es'
-import { getRawUsers } from '../index'
-import { getRawPosts, transformPost } from '../../posts'
+import { getRawPosts, transformPost, withUsers } from '../../posts'
 import prisma from '../../../../lib/prisma'
 import { publicProfile } from '../../../../lib/public-profile'
 import { enrichPublicProfile } from '../../../../lib/cachet'
@@ -53,8 +51,6 @@ export const getPosts = async (user, max = null) => {
 
 export const getMentions = async user => {
   try {
-    const users = await getRawUsers()
-
     const allUpdates = await getRawPosts(null, {
       where: {
         text: { contains: `@${user.username} ` }
@@ -65,12 +61,8 @@ export const getMentions = async user => {
       // console.error('Could not fetch posts');
     }
 
-    const mentions = allUpdates
-      .map(p => {
-        p.user = find(users, { slackID: p.accountsSlackID }) || {}
-        return p
-      })
-      .filter(p => !isEmpty(p.user))
+    const mentions = (await withUsers(allUpdates))
+      .filter(p => p.user)
       .map(p => transformPost(p))
 
     return mentions
@@ -88,9 +80,9 @@ export default async (req, res) => {
   let webring = []
 
   if (profile.webring) {
-    webring = await Promise.all(
-      profile.webring.map(async id => await getProfile(id, 'slackID'))
-    )
+    webring = (
+      await Promise.all(profile.webring.map(id => getProfile(id, 'slackID')))
+    ).filter(Boolean)
   }
 
   const posts =

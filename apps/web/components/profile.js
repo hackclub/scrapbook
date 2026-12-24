@@ -2,7 +2,6 @@ import { Optional } from '../components/optional'
 import { Close } from '../components/close'
 import useForm from '../lib/use-form'
 import toast from 'react-hot-toast'
-import { emailToPfp } from '../lib/email'
 import { useEffect } from 'react'
 
 const Profile = ({ closed, setMenuOpen, session }) => {
@@ -95,7 +94,7 @@ const Profile = ({ closed, setMenuOpen, session }) => {
           >
             <div>
               <img
-                src={session.user.avatar || emailToPfp(session.user.email)}
+                src={session.user.avatar}
                 onClick={() => setMenuOpen(true)}
                 className="nav-link-profile"
                 title="Edit Your Profile"
@@ -167,15 +166,6 @@ const Profile = ({ closed, setMenuOpen, session }) => {
               <input
                 placeholder="https://gist.githubusercontent.com/…/raw/style.css"
                 {...useField('cssURL')}
-              ></input>
-            </div>
-            <div style={{ gridColumn: `1 / span 2` }}>
-              <label>
-                Custom Domain <Optional />
-              </label>
-              <input
-                placeholder="orpheus.hackclub.com"
-                {...useField('customDomain')}
               ></input>
             </div>
           </form>

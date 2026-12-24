@@ -59,32 +59,15 @@ migration helpers, and the feed's initial cursor effect are documented inline.
 
 [GitHub Actions](.github/workflows/ci.yml) runs independent **Lint**, **Format**,
 **Tests**, **Build (web)**, and **Build (slack-bot)** jobs on pushes and pull
-requests. The build jobs use the actual deployment Dockerfiles and a synthetic
-BuildKit `APP_URL`; they do not push images or deploy. Coolify continues to own
-deployments through `compose.yml`.
+requests. The build jobs use the actual deployment Dockerfiles; they do not push images or
+deploy.
 
-## Coolify / Docker Compose
+## Deployment
 
-Use the repository's `compose.yml` with the repository root as the build context.
-Both Dockerfiles build with `dhi.io/bun:1-dev` and run with the
-nonroot, shell-free `dhi.io/bun:1` image. If DHI pulls require
-credentials, configure `dhi.io` registry credentials on the Coolify build server.
+The website runs on Orchard and deploys from `main` using
+`apps/web/Dockerfile`, with the repository root as the build context. All
+configuration is read at runtime. The Slack bot has its own Dockerfile at
+`apps/slack-bot/Dockerfile`.
 
-Supply the existing `scrappy.env` on the deployment server and set
-`PG_DATABASE_URL`, `GRAPHITE_HOST`, and `APP_URL` in Coolify as before. `APP_URL`
-is also needed at build time because Next.js embeds the avatar rewrites. In
-Coolify, enable its build-time scope and use **Docker BuildKit secrets**. The
-Dockerfile reads secret ID `APP_URL`; the Compose build argument remains a
-fallback for local builds. Use the hostname without a scheme, matching the
-existing configuration.
-Database credentials are runtime-only. Existing port mappings remain web
-`3002:3000` and bot `3001:3001`.
-
-```sh
-docker compose build
-```
-
-Prisma generation runs during image builds; database migrations remain an
-explicit operation against the intended database. The image build does not
-apply migrations. See [dependency upgrade notes](docs/dependency-upgrade.md)
-for the release review and compatibility changes.
+Database migrations are not applied on deploy. Run them against the intended
+database with `bun --bun prisma migrate deploy` in `apps/web`.

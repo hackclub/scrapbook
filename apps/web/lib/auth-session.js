@@ -2,6 +2,7 @@ import { fromNodeHeaders } from 'better-auth/node'
 import { auth } from './auth'
 import prisma from './prisma'
 import { requireMutation } from './request-security'
+import { identicon } from './avatar'
 import { profileAvatar } from './cachet'
 
 const accountInclude = {
@@ -28,7 +29,7 @@ export async function getServerAuthSession(req) {
 
   return {
     ...authSession.session,
-    user: { ...user, avatar: profileAvatar(user) }
+    user: { ...user, avatar: profileAvatar(user) || identicon(user.id) }
   }
 }
 

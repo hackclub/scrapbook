@@ -5,7 +5,6 @@ import { useRouter } from 'next/router'
 import Icon from '@hackclub/icons'
 import Flag from './flag'
 import { signIn, signOut, useSession } from '../lib/auth-client'
-import { emailToPfp } from '../lib/email'
 import { ClubsIcon } from './club-icon'
 import toast from 'react-hot-toast'
 
@@ -85,7 +84,7 @@ const SignOut = ({ session, setMenuOpen, setPostOpen, setClubsOpen }) => (
       <ClubsIcon size={24} />
     </button>
     <img
-      src={session.user.avatar || emailToPfp(session.user.email)}
+      src={session.user.avatar}
       onClick={() => setMenuOpen(true)}
       className="nav-link-profile"
       title="Edit Your Profile"

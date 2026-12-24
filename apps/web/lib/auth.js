@@ -234,7 +234,12 @@ function createAuth() {
           input: false,
           fieldName: 'verificationStatus'
         },
-        avatar: { type: 'string', required: false, fieldName: 'avatar' },
+        avatar: {
+          type: 'string',
+          required: false,
+          input: false,
+          fieldName: 'avatar'
+        },
         legacyEmailVerified: {
           type: 'date',
           required: false,
@@ -254,6 +259,7 @@ function createAuth() {
     },
     account: {
       modelName: 'account',
+      encryptOAuthTokens: true,
       accountLinking: {
         enabled: true,
         trustedProviders: [IDENTITY_PROVIDER_ID],
@@ -262,6 +268,9 @@ function createAuth() {
     },
     verification: {
       modelName: 'verification'
+    },
+    advanced: {
+      ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] }
     },
     emailAndPassword: {
       enabled: false

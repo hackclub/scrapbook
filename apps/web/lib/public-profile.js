@@ -1,4 +1,4 @@
-import { emailToPfp } from './email'
+import { identicon } from './avatar'
 import { profileAvatar } from './cachet'
 
 // Keep identity metadata, email, timezone and webhook credentials out of public
@@ -28,6 +28,6 @@ export function publicProfile(profile) {
       profile[key]
     ])
   )
-  result.avatar = profileAvatar(profile) || emailToPfp(profile.email || '')
+  result.avatar = profileAvatar(profile) || identicon(profile.id)
   return result
 }

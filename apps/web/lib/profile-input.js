@@ -1,3 +1,4 @@
+import { isAvatarUrl } from './avatar'
 import { parseCssUrl } from './css-url'
 
 export function profileInput(body) {
@@ -15,8 +16,7 @@ export function profileInput(body) {
     'website',
     'github',
     'avatar',
-    'cssURL',
-    'customDomain'
+    'cssURL'
   ]) {
     const value = data[field]
     if (
@@ -41,14 +41,8 @@ export function profileInput(body) {
       throw new Error('Invalid website URL')
     data[field] = url.href
   }
+  if (data.avatar && !isAvatarUrl(data.avatar))
+    throw new Error('Invalid avatar host')
   if (data.cssURL) data.cssURL = parseCssUrl(data.cssURL).href
-  if (
-    data.customDomain &&
-    !/^(?=.{1,253}$)(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,63}$/i.test(
-      data.customDomain
-    )
-  ) {
-    throw new Error('Invalid custom domain')
-  }
   return data
 }

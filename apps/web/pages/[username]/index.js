@@ -13,8 +13,10 @@ import { StaticMention } from '../../components/mention'
 import Post from '../../components/post'
 import AudioPlayer from '../../components/audio-player'
 import ExamplePosts from '../../components/example-posts'
+import { externalUrl } from '../../lib/external-url'
 import FourOhFour from '../404'
 import { exclude } from '../api/posts'
+import { getPosts, getProfile } from '../api/users/[username]/index'
 
 const HOST =
   process.env.NODE_ENV === 'development' ? '' : 'https://scrapbook.hackclub.com'
@@ -108,18 +110,18 @@ const Profile = ({
                   <Icon size={32} glyph="slack-fill" />
                 </a>
               )}
-              {profile.github && (
+              {externalUrl(profile.github) && (
                 <a
-                  href={profile.github}
+                  href={externalUrl(profile.github).href}
                   target="_blank"
                   className="header-link header-link-github"
                 >
                   <Icon size={32} glyph="github" />
                 </a>
               )}
-              {profile.website && (
+              {externalUrl(profile.website) && (
                 <a
-                  href={profile.website}
+                  href={externalUrl(profile.website).href}
                   target="_blank"
                   className="header-link header-link-website"
                 >
@@ -267,9 +269,7 @@ const Page = ({ username = '', router = {}, initialData = {} }) => {
 
 const UserPage = props => {
   const router = useRouter()
-  if (router.isFallback) {
-    return <Message text="Loading…" />
-  } else if (props.profile?.username) {
+  if (props.profile?.username) {
     return (
       <Page
         username={props.profile.username}
@@ -284,28 +284,14 @@ const UserPage = props => {
 
 export default UserPage
 
-// export const getStaticPaths = async () => {
-//   const { getUsernames } = require('../api/usernames')
-//   let usernames = await getUsernames({
-//     where: { fullSlackMember: true },
-//     orderBy: { streakCount: 'desc' },
-//     take: 75
-//   })
-//   const paths = usernames.map(username => ({ params: { username } }))
-//   return { paths, fallback: true }
-// }
-
 export const getServerSideProps = async ({ params }) => {
-  const { getProfile, getPosts } = require('../api/users/[username]/index')
-  if (params.username?.length < 2)
-    return console.error('No username') || { props: {} }
+  if (params.username?.length < 2) return { notFound: true }
   const profile = exclude(await getProfile(params.username), [
     'slackID',
     'email',
     'emailVerified'
   ])
-  if (!profile || !profile?.username)
-    return console.error('No profile') || { props: {} }
+  if (!profile || !profile?.username) return { notFound: true }
   try {
     const posts = await getPosts(profile)
     const days = groupBy(posts, p => p.postedAt?.substring(0, 10))
@@ -321,6 +307,7 @@ export const getServerSideProps = async ({ params }) => {
             id[0] == 'U'
               ? await getProfile(id, 'slackID')
               : await getProfile(id, 'id')
+          if (!u) return null
           try {
             u.mutual =
               u.webring.includes(profile.slackID) ||
@@ -331,59 +318,15 @@ export const getServerSideProps = async ({ params }) => {
           return u
         })
       )
+      webring = webring.filter(Boolean)
     }
 
     return {
       props: { profile, webring, heatmap, posts }
-      // revalidate: 1
     }
   } catch {
     // console.error(error)
     return { props: { profile } }
-    // return { props: { profile }, revalidate: 1 }
+    // return { props: { profile } }
   }
 }
-
-// export const getStaticProps = async ({ params }) => {
-//   const { getProfile, getPosts } = require('../api/users/[username]/index')
-//   if (params.username?.length < 2)
-//     return console.error('No username') || { props: {} }
-//   const profile = exclude(await getProfile(params.username), ['slackID', 'email', 'emailVerified'])
-//   if (!profile || !profile?.username)
-//     return console.error('No profile') || { props: {} }
-//   try {
-//     const posts = await getPosts(profile)
-//     const days = groupBy(posts, p => p.postedAt?.substring(0, 10))
-//     const heatmap = Object.keys(days).map(date => ({
-//       date,
-//       count: days[date].length || 0
-//     }))
-//     let webring = []
-//     if (profile.webring) {
-//       webring = await Promise.all(
-//         profile.webring.map(async id => {
-//           let u =
-//             id[0] == 'U'
-//               ? await getProfile(id, 'slackID')
-//               : await getProfile(id, 'id')
-//           try {
-//             u.mutual =
-//               u.webring.includes(profile.slackID) ||
-//               u.webring.includes(profile.id)
-//           } catch {
-//             u.mutual = false
-//           }
-//           return u
-//         })
-//       )
-//     }
-
-//     return {
-//       props: { profile, webring, heatmap, posts },
-//       revalidate: 1
-//     }
-//   } catch (error) {
-//     console.error(error)
-//     return { props: { profile }, revalidate: 1 }
-//   }
-// }

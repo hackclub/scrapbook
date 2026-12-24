@@ -1,10 +1,10 @@
 import { map } from 'lodash-es'
 import prisma from '../../lib/prisma'
 
-export const getUsernames = async (params = {}) => {
+export const getUsernames = async () => {
   try {
     const usernames = await prisma.accounts
-      .findMany(params)
+      .findMany({ select: { username: true } })
       .then(u => map(u, 'username'))
     return usernames
   } catch (err) {
@@ -14,7 +14,7 @@ export const getUsernames = async (params = {}) => {
 
 export default async (req, res) => {
   try {
-    const usernames = getUsernames()
+    const usernames = await getUsernames()
     res.json(usernames)
   } catch {
     res.status(404).json([])
