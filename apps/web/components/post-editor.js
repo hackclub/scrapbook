@@ -9,19 +9,22 @@ export const PostEditor = ({ closed, setPostOpen, session }) => {
 
   const [uploading, setUploading] = useState(false)
   let router = useRouter()
-  const { submit, useField, setDataValue } = useForm('/api/web/post/new', {
-    method: 'POST',
-    success: 'Post created!',
-    closingAction: () => {
-      setPostOpen(false)
-    },
-    router: router,
-    clearOnSubmit: 3500,
-    initData: {
-      attachments: null
-    },
-    requiredFields: ['attachments']
-  })
+  const { data, submit, useField, setDataValue } = useForm(
+    '/api/web/post/new',
+    {
+      method: 'POST',
+      success: 'Post created!',
+      closingAction: () => {
+        setPostOpen(false)
+      },
+      router: router,
+      clearOnSubmit: 3500,
+      initData: {
+        attachments: null
+      },
+      requiredFields: ['attachments']
+    }
+  )
   async function uploadFilesToS3(files) {
     try {
       const uploadedImages = await Promise.all(
@@ -141,6 +144,17 @@ export const PostEditor = ({ closed, setPostOpen, session }) => {
                 }}
               />
             </div>
+            {data.attachments?.length > 0 && (
+              <div className="upload-previews">
+                {data.attachments.map(url =>
+                  /\.(mp4|mov|webm)$/i.test(url) ? (
+                    <video key={url} src={url} muted preload="metadata" />
+                  ) : (
+                    <img key={url} src={url} alt="" />
+                  )
+                )}
+              </div>
+            )}
           </div>
           {session.user.ClubMember && session.user.ClubMember.length != 0 && (
             <div>

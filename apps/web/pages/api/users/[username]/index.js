@@ -17,7 +17,21 @@ export const getProfile = async (value, field = 'username') => {
 
   try {
     const user = await enrichPublicProfile(
-      transformProfile(await prisma.accounts.findFirst(opts))
+      transformProfile(
+        (await prisma.accounts.findFirst(opts)) ||
+          (field === 'username' && typeof value === 'string'
+            ? await prisma.accounts.findFirst({
+                where: {
+                  bannedAt: null,
+                  username: {
+                    equals: value.replace(/[\\%_]/g, '\\$&'),
+                    mode: 'insensitive'
+                  }
+                },
+                orderBy: { id: 'asc' }
+              })
+            : null)
+      )
     )
     return user
   } catch {

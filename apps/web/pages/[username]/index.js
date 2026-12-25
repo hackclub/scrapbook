@@ -193,7 +193,7 @@ const Profile = ({
     </header>
     <article className="posts">
       {posts.map(post => (
-        <Post key={post.id} user={profile} profile {...post} />
+        <Post key={post.id} profile {...post} user={profile} />
       ))}
       {posts.length === 1 && <ExamplePosts />}
     </article>

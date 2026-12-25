@@ -1,4 +1,9 @@
-import { createUpdate, updateExists, updateExistsTS } from "../lib/updates.js";
+import {
+  createUpdate,
+  findUpdate,
+  updateExists,
+  updateExistsTS,
+} from "../lib/updates.js";
 import { getEmojiRecord, emojiExists } from "../lib/emojis.js";
 import { getReactionRecord, reactBasedOnKeywords } from "../lib/reactions.js";
 import { react, getMessage, postEphemeral } from "../lib/slack.js";
@@ -100,11 +105,7 @@ export default async ({ event }) => {
   }
   return limiter.schedule(async () => {
     const emojiRecord = await getEmojiRecord(reaction);
-    const update = await prisma.updates.findFirst({
-      where: {
-        messageTimestamp: parseFloat(ts),
-      },
-    });
+    const update = await findUpdate(ts);
     if (!update) return;
     const postExists = await updateExists(update.id);
     const reactionExists = await emojiExists(reaction, update.id);
@@ -126,10 +127,12 @@ export default async ({ event }) => {
     }
     if (!reactionExists) {
       // Post hasn't been reacted to yet at all, or it has been reacted to, but not with this emoji
+      const userRecord = await getUserRecord(user);
       await prisma.emojiReactions.create({
         data: {
           updateId: update.id,
           emojiTypeName: emojiRecord.name,
+          usersReacted: userRecord?.id ? [userRecord.id] : [],
         },
       });
     } else if (postExists && reactionExists) {
@@ -141,7 +144,7 @@ export default async ({ event }) => {
         (err) => console.log("Cannot get reaction record", err),
       );
       let usersReacted = reactionRecord.usersReacted;
-      if (userRecord.id) {
+      if (userRecord?.id && !usersReacted.includes(userRecord.id)) {
         await usersReacted.push(userRecord.id);
       }
       await prisma.emojiReactions.update({

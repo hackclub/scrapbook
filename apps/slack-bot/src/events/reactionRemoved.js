@@ -4,6 +4,7 @@ import Bottleneck from "bottleneck";
 import prisma from "../lib/prisma.js";
 import clubEmojis from "../lib/clubEmojis.js";
 import { getEmojiRecord } from "../lib/emojis.js";
+import { findUpdate } from "../lib/updates.js";
 
 const limiter = new Bottleneck({
   maxConcurrent: 1,
@@ -14,13 +15,7 @@ export default async ({ event }) => {
   const ts = item.ts;
   return limiter.schedule(async () => {
     try {
-      const update = (
-        await prisma.updates.findMany({
-          where: {
-            messageTimestamp: parseFloat(ts),
-          },
-        })
-      )[0];
+      const update = await findUpdate(ts);
       if (!update) return;
       const reactionRecord = await getReactionRecord(reaction, update.id);
       if (typeof reactionRecord == "undefined") return;
@@ -35,7 +30,7 @@ export default async ({ event }) => {
             id: reactionRecord.id,
           },
         });
-        const emojiRecord = await getEmojiRecord(reaction.emojiTypeName);
+        const emojiRecord = await getEmojiRecord(reaction);
         if (Object.keys(clubEmojis).includes(emojiRecord.name)) {
           /*
           console.log({

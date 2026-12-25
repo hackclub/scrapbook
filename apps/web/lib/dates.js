@@ -68,22 +68,14 @@ const monthNames = [
   'December'
 ].map(m => m.substring(0, 3))
 
-const formatUtcTime = timestamp => {
-  const formatted = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
+export const localTime = timestamp =>
+  new Date(timestamp).toLocaleTimeString(undefined, {
     hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  }).format(new Date(timestamp))
-
-  return formatted.replace(' ', '').toLowerCase()
-}
+    minute: '2-digit'
+  })
 
 export const convertTimestampToDate = timestamp => {
   const today = new Date()
-  const isToday =
-    today.toISOString().substring(0, 10) ===
-    timestamp.toString().substring(0, 10)
   let date = new Date(timestamp)
   let week = days[date.getDay()]
   let day = date.getDate()
@@ -91,5 +83,5 @@ export const convertTimestampToDate = timestamp => {
   let month = monthNames[monthIndex]
   let year = date.getFullYear()
   year = year != today.getFullYear() ? `, ${year}` : ''
-  return isToday ? formatUtcTime(timestamp) : `${week}, ${month} ${day}` + year
+  return `${week}, ${month} ${day}${year}`
 }

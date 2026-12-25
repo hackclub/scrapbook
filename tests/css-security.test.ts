@@ -68,7 +68,7 @@ for (const url of [
   })
 }
 
-test('CSS accepts GitHub raw text, uses no redirects or credentials, and does not cache', async () => {
+test('CSS accepts GitHub raw text, uses no redirects or credentials, and caches only good CSS', async () => {
   const fetcher = spyOn(globalThis, 'fetch').mockResolvedValue(
     new Response('body { color: red }', {
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }
@@ -88,7 +88,7 @@ test('CSS accepts GitHub raw text, uses no redirects or credentials, and does no
   expect(fetcher.mock.calls[0][1]?.credentials).toBe('omit')
   expect(res.headers.get('Content-Type')).toBe('text/css; charset=utf-8')
   expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff')
-  expect(res.headers.get('Cache-Control')).toContain('no-store')
+  expect(res.headers.get('Cache-Control')).toStartWith('public, max-age=300')
 })
 
 for (const upstream of [

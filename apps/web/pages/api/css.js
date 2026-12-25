@@ -55,6 +55,10 @@ export default async (req, res) => {
       chunks.push(chunk)
     }
     res.setHeader('Content-Type', 'text/css; charset=utf-8')
+    res.setHeader(
+      'Cache-Control',
+      'public, max-age=300, stale-while-revalidate=86400'
+    )
     return res.status(200).send(Buffer.concat(chunks).toString('utf8'))
   } catch {
     // Never include upstream bodies, request details, or runtime errors.
