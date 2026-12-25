@@ -1,6 +1,6 @@
 import Post from './post'
 
-let posts = [
+const posts = [
   <Post
     key="cambrian"
     text="The Cambrian explosion of life on Earth."
@@ -20,22 +20,6 @@ let posts = [
   />
 ]
 
-const ExamplePosts = (club = false) => {
-  return club.club == true
-    ? [
-        <Post
-          key="club"
-          text="Your club's adventure begins."
-          postedAt="Today"
-          attachments={[
-            'https://scrapbook.hackclub-assets.com/cdn/cloud-frsxs88gv-hack-club-bot/0frame_1__3_.png'
-          ]}
-          profile
-          muted={0.8}
-        />,
-        ...posts
-      ]
-    : posts
-}
+const ExamplePosts = () => posts
 
 export default ExamplePosts

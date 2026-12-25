@@ -5,14 +5,9 @@ import { useRouter } from 'next/router'
 import Icon from '@hackclub/icons'
 import Flag from './flag'
 import { signIn, signOut, useSession } from '../lib/auth-client'
-import { ClubsIcon } from './club-icon'
 import toast from 'react-hot-toast'
 
 const Profile = dynamic(() => import('./profile'), { ssr: false })
-const ClubsPopup = dynamic(
-  () => import('./clubs-popup').then(module => module.ClubsPopup),
-  { ssr: false }
-)
 const PostEditor = dynamic(
   () => import('./post-editor').then(module => module.PostEditor),
   { ssr: false }
@@ -51,13 +46,7 @@ const SignIn = ({ clickHandler }) => {
   )
 }
 
-const SignOut = ({
-  onAdminPage,
-  session,
-  setMenuOpen,
-  setPostOpen,
-  setClubsOpen
-}) => (
+const SignOut = ({ onAdminPage, session, setMenuOpen, setPostOpen }) => (
   <>
     {!onAdminPage && (
       <button
@@ -83,15 +72,6 @@ const SignOut = ({
     )}
     <button
       type="button"
-      onClick={() => setClubsOpen(true)}
-      title="Clubs on Scrapbook"
-      className="nav-link nav-link-github nav-link-clubs"
-      aria-label="Clubs on Scrapbook"
-    >
-      <ClubsIcon size={25} />
-    </button>
-    <button
-      type="button"
       className="nav-link nav-avatar"
       title="Edit your profile"
       aria-label="Edit your profile"
@@ -112,7 +92,6 @@ const Nav = () => {
   const home = router?.pathname === '/'
   const [menuOpen, setMenuOpen] = useState(false)
   const [postOpen, setPostOpen] = useState(false)
-  const [clubsOpen, setClubsOpen] = useState(false)
 
   useEffect(() => {
     if (router?.query?.checkYourEmail !== undefined) {
@@ -159,7 +138,6 @@ const Nav = () => {
               session={session}
               setMenuOpen={setMenuOpen}
               setPostOpen={setPostOpen}
-              setClubsOpen={setClubsOpen}
             />
             {menuOpen && (
               <Profile
@@ -169,42 +147,11 @@ const Nav = () => {
               />
             )}
             {postOpen && (
-              <PostEditor
-                closed={!postOpen}
-                setPostOpen={setPostOpen}
-                session={session}
-              />
-            )}
-            {clubsOpen && (
-              <ClubsPopup
-                closed={!clubsOpen}
-                setClubsOpen={setClubsOpen}
-                session={session}
-                loggedIn={true}
-              />
+              <PostEditor closed={!postOpen} setPostOpen={setPostOpen} />
             )}
           </>
         ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => setClubsOpen(true)}
-              title="Clubs on Scrapbook"
-              className="nav-link nav-link-github nav-link-clubs"
-              aria-label="Clubs on Scrapbook"
-            >
-              <ClubsIcon size={25} />
-            </button>
-            {clubsOpen && (
-              <ClubsPopup
-                closed={!clubsOpen}
-                setClubsOpen={setClubsOpen}
-                session={session}
-                loggedIn={false}
-              />
-            )}
-            <SignIn clickHandler={() => signIn('/')} />
-          </>
+          <SignIn clickHandler={() => signIn('/')} />
         )}
       </nav>
     </>

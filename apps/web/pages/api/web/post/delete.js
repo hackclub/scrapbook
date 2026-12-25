@@ -28,8 +28,7 @@ export default async (req, res) => {
         accountsSlackID: true,
         messageTimestamp: true,
         attachments: true,
-        muxAssetIDs: true,
-        ClubUpdate: { select: { clubId: true } }
+        muxAssetIDs: true
       }
     })
 
@@ -44,21 +43,8 @@ export default async (req, res) => {
       !!session.user.slackID &&
       update.accountsSlackID === session.user.slackID
 
-    let isClubAdmin = false
-    if (update.ClubUpdate?.clubId) {
-      const adminMembership = await prisma.clubMember.findFirst({
-        where: {
-          clubId: update.ClubUpdate.clubId,
-          accountId: session.user.id,
-          admin: true
-        },
-        select: { id: true }
-      })
-      isClubAdmin = !!adminMembership
-    }
-
     const { admin } = session.user
-    if (!isOwnerByAccountId && !isOwnerBySlackId && !isClubAdmin && !admin) {
+    if (!isOwnerByAccountId && !isOwnerBySlackId && !admin) {
       return res.status(403).json({ error: true, message: 'Forbidden' })
     }
 
