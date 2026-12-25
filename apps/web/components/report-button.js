@@ -8,7 +8,12 @@ const ReportButton = ({ postId, authorId }) => {
   const [reason, setReason] = useState('')
   const [state, setState] = useState('idle')
 
-  if (status !== 'authenticated' || session.user.id === authorId) return null
+  if (
+    status !== 'authenticated' ||
+    session.user.admin ||
+    session.user.id === authorId
+  )
+    return null
   if (state === 'sent') return <p className="post-report-sent">Reported</p>
 
   const send = async event => {

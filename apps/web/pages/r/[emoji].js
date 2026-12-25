@@ -156,6 +156,7 @@ const Page = ({ status, emoji, related = [], posts = [], css }) => {
   if (emoji) {
     return (
       <Feed
+        key={emoji.name}
         initialData={
           typeof posts === 'string' ? SuperJSON.parse(posts) : posts || []
         }

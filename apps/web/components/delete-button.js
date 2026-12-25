@@ -1,14 +1,24 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useSession } from '../lib/auth-client'
+
+const CONFIRM_MS = 4000
 
 const DeleteButton = ({ postId, authorId, onDelete }) => {
   const { data: session, status } = useSession()
   const dialog = useRef(null)
   const [deleting, setDeleting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
 
-  if (status !== 'authenticated' || !authorId || session.user.id !== authorId)
-    return null
+  useEffect(() => {
+    if (!confirming) return
+    const timer = setTimeout(() => setConfirming(false), CONFIRM_MS)
+    return () => clearTimeout(timer)
+  }, [confirming])
+
+  if (status !== 'authenticated') return null
+  const { admin, id } = session.user
+  if (!admin && (!authorId || id !== authorId)) return null
 
   const remove = async event => {
     event.preventDefault()
@@ -20,7 +30,7 @@ const DeleteButton = ({ postId, authorId, onDelete }) => {
         body: JSON.stringify({ id: postId })
       })
       if (!response.ok) throw new Error((await response.json()).message)
-      dialog.current.close()
+      dialog.current?.close()
       toast.success('Post deleted')
       onDelete()
     } catch (error) {
@@ -28,6 +38,21 @@ const DeleteButton = ({ postId, authorId, onDelete }) => {
       toast.error(error.message || 'Could not delete your post')
     }
   }
+
+  if (admin)
+    return (
+      <button
+        type="button"
+        className={`post-report ${confirming ? 'post-report-confirm' : ''}`}
+        disabled={deleting}
+        onClick={event => {
+          if (confirming && event.detail < 2) remove(event)
+          else setConfirming(true)
+        }}
+      >
+        {confirming || deleting ? 'Really?' : 'Delete'}
+      </button>
+    )
 
   return (
     <>

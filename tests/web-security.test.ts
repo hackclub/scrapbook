@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import { parseUserInput } from 'better-auth/db'
-import { postLimit } from '../apps/web/lib/pagination'
+import { olderThan, postCursor, postLimit } from '../apps/web/lib/pagination'
 import { requireMutation } from '../apps/web/lib/request-security'
 import { publicProfile } from '../apps/web/lib/public-profile'
 import { profileInput } from '../apps/web/lib/profile-input'
@@ -29,13 +29,15 @@ const database = {
   emojiReactions: {
     findFirst: mock(async () => null),
     create: mock(async args => args.data),
-    update: mock(async args => args.data)
+    update: mock(async args => args.data),
+    deleteMany: mock(async () => ({ count: 0 }))
   },
   updates: {
     findMany: mock(async () => []),
     findUnique: mock(async () => null),
     delete: mock(async () => ({}))
   },
+  $transaction: mock(async queries => Promise.all(queries)),
   postReport: { updateMany: mock(async () => ({ count: 0 })) },
   accounts: {
     findUnique: mock(async () => null),
@@ -86,6 +88,7 @@ afterEach(() => {
   currentSession = null
   for (const model of Object.values(database))
     for (const method of Object.values(model)) method.mockClear()
+  deletedFiles.mockClear()
 })
 function response() {
   return {
@@ -543,4 +546,42 @@ test('posts by banned accounts are left out of every feed', async () => {
       { accountsID: 'banned' }
     ]
   })
+})
+
+test('only admins can delete posts of other people', async () => {
+  const url = 'https://scrapbook.hackclub-assets.com/uuid-a.png'
+  const post = {
+    id: 'post',
+    accountsID: 'author',
+    attachments: [url],
+    muxAssetIDs: []
+  } as any
+  const remove = async user => {
+    currentSession = { user }
+    database.updates.findUnique.mockResolvedValueOnce(post)
+    const res = response()
+    await deletePost(request({ body: { id: 'post' } }), res)
+    return res.code
+  }
+  expect(await remove({ id: 'me' })).toBe(403)
+  expect(database.updates.delete).not.toHaveBeenCalled()
+
+  expect(await remove({ id: 'me', admin: true })).toBe(200)
+  expect(database.updates.delete).toHaveBeenCalledTimes(1)
+  expect(deletedFiles.mock.calls[0]).toMatchObject([{ attachments: [url] }])
+  expect(database.postReport.updateMany.mock.calls[0]).toMatchObject([
+    { data: { resolvedById: 'me', resolution: 'deleted' } }
+  ])
+})
+
+test('paging continues after the last post, also when times are equal', () => {
+  const postTime = new Date('2026-01-02T03:04:05.678Z')
+  expect(olderThan(postCursor({ postTime, id: 'a_b' }))).toEqual({
+    AND: [
+      { postTime: { lte: postTime } },
+      { OR: [{ postTime: { lt: postTime } }, { id: { lt: 'a_b' } }] }
+    ]
+  })
+  for (const bad of [undefined, '', 'x', '_a', 'soon_a', ['a']])
+    expect(olderThan(bad)).toEqual({})
 })

@@ -259,6 +259,7 @@ video.post-attachment {
   cursor: pointer;
 }
 
+.post-report-confirm,
 .post-report:hover,
 .post-report:focus-visible {
   color: var(--colors-red);
@@ -313,9 +314,15 @@ video.post-attachment {
   font-size: 16px;
 }
 
-.load-more {
-  display: flex !important;
-  margin: 24px auto 48px !important;
+.feed-end {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0 48px;
+  color: var(--colors-muted);
+}
+
+.feed-end:empty {
+  display: none;
 }
 
 .reports h2 {

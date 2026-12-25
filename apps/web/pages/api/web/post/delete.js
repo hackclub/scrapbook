@@ -26,6 +26,7 @@ export default async (req, res) => {
         id: true,
         accountsID: true,
         accountsSlackID: true,
+        messageTimestamp: true,
         attachments: true,
         muxAssetIDs: true,
         ClubUpdate: { select: { clubId: true } }
@@ -56,17 +57,36 @@ export default async (req, res) => {
       isClubAdmin = !!adminMembership
     }
 
-    if (!isOwnerByAccountId && !isOwnerBySlackId && !isClubAdmin) {
+    const { admin } = session.user
+    if (!isOwnerByAccountId && !isOwnerBySlackId && !isClubAdmin && !admin) {
       return res.status(403).json({ error: true, message: 'Forbidden' })
     }
 
-    await prisma.updates.delete({ where: { id: update.id } })
+    await prisma.$transaction([
+      prisma.emojiReactions.deleteMany({ where: { updateId: update.id } }),
+      prisma.updates.delete({ where: { id: update.id } }),
+      ...(admin
+        ? [
+            prisma.postReport.updateMany({
+              where: { updateId: update.id, resolvedAt: null },
+              data: {
+                resolvedAt: new Date(),
+                resolvedById: session.user.id,
+                resolution: 'deleted'
+              }
+            })
+          ]
+        : [])
+    ])
 
-    // old posts can point at files that belong to someone else
+    // old web posts can point at files that belong to someone else
     await deletePostFiles({
       ...update,
-      attachments: update.attachments.filter(url =>
-        ownedUploadKey(url, update.accountsID)
+      attachments: update.attachments.filter(
+        url =>
+          admin ||
+          update.messageTimestamp ||
+          ownedUploadKey(url, update.accountsID)
       )
     })
 
