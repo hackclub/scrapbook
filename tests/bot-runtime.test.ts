@@ -250,3 +250,35 @@ test('deleting a post deletes its files unless another post uses them', async ()
     for (const spy of [...spies, send]) spy.mockRestore()
   }
 })
+
+test('link previews do not count as an edit', async () => {
+  const { default: prisma } =
+    await import('../apps/slack-bot/src/lib/prisma.js')
+  const { default: updated } =
+    await import('../apps/slack-bot/src/events/updated.js')
+  const find = spyOn(prisma.updates, 'findMany').mockResolvedValue([])
+  const event = text => ({
+    event: {
+      channel: 'C1',
+      message: { text, user: 'U1' },
+      previous_message: { text: 'my project', ts: '1.000001' }
+    }
+  })
+  await updated(event('my project'))
+  expect(find).not.toHaveBeenCalled()
+  await updated(event('my new project'))
+  expect(find).toHaveBeenCalledTimes(1)
+  find.mockRestore()
+})
+
+test('changes go to the copy of a post that the site shows', async () => {
+  const { default: prisma } =
+    await import('../apps/slack-bot/src/lib/prisma.js')
+  const { findUpdate } = await import('../apps/slack-bot/src/lib/updates.js')
+  const find = spyOn(prisma.updates, 'findMany').mockResolvedValue([
+    { id: 'hidden', accountsID: null },
+    { id: 'shown', accountsID: 'a1' }
+  ])
+  expect((await findUpdate('1.000001')).id).toBe('shown')
+  find.mockRestore()
+})

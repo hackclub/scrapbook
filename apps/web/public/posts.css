@@ -403,3 +403,21 @@ video.post-attachment {
   align-items: center;
   gap: 16px;
 }
+
+.report-dialog p {
+  margin: 0;
+}
+
+.upload-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.upload-previews > * {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 8px;
+}

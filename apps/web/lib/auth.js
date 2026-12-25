@@ -58,6 +58,15 @@ async function uniqueUsername(name, email) {
   return candidate
 }
 
+// emails saved by the bot keep whatever casing slack had
+const findAccountByEmail = async email =>
+  (await prisma.accounts.findUnique({ where: { email } })) ||
+  prisma.accounts.findFirst({
+    where: {
+      email: { equals: email.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' }
+    }
+  })
+
 export async function consolidateIdentityAccount(identity) {
   const email = toStringOrNull(identity?.primary_email)?.toLowerCase()
   const slackID = toStringOrNull(identity?.slack_id)
@@ -69,7 +78,7 @@ export async function consolidateIdentityAccount(identity) {
   if (!email || !identityId) return null
 
   const [accountWithEmail, accountWithSlackID] = await Promise.all([
-    prisma.accounts.findUnique({ where: { email } }),
+    findAccountByEmail(email),
     slackID ? prisma.accounts.findUnique({ where: { slackID } }) : null
   ])
 

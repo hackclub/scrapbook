@@ -1,4 +1,4 @@
-import { convertTimestampToDate } from '../lib/dates'
+import { useState } from 'react'
 import { filter } from 'lodash-es'
 import Icon from '@hackclub/icons'
 import Link from 'next/link'
@@ -7,6 +7,8 @@ import Video from './video'
 import Image from 'next/image'
 import Reaction from './reaction'
 import ReportButton from './report-button'
+import DeleteButton from './delete-button'
+import PostTime from './post-time'
 
 const imageFileTypes = ['jpg', 'jpeg', 'png', 'gif', 'webp']
 
@@ -55,6 +57,9 @@ const Post = ({
   swrKey,
   authSession
 }) => {
+  const [deleted, setDeleted] = useState(false)
+  if (deleted) return null
+
   const imageAttachments = filter(attachments, attachment =>
     endsWithAny(imageFileTypes, attachment)
   )
@@ -73,17 +78,7 @@ const Post = ({
       >
         {profile || !user ? (
           <header className="post-header">
-            <time
-              className="post-header-date"
-              data-tip
-              data-for={`tip-${id}`}
-              dateTime={postedAt}
-              suppressHydrationWarning
-            >
-              {postedAt?.startsWith('20')
-                ? convertTimestampToDate(postedAt)
-                : postedAt}
-            </time>
+            <PostTime postedAt={postedAt} />
           </header>
         ) : (
           <Link
@@ -136,15 +131,7 @@ const Post = ({
                   />
                 )}
               </span>
-              <time
-                className="post-header-date"
-                dateTime={postedAt}
-                suppressHydrationWarning
-              >
-                {postedAt?.startsWith('20')
-                  ? convertTimestampToDate(postedAt)
-                  : postedAt}
-              </time>
+              <PostTime postedAt={postedAt} />
             </section>
           </Link>
         )}
@@ -212,7 +199,16 @@ const Post = ({
             </button>
           )}
         </section>
-        {!muted && <ReportButton postId={id} authorId={user?.id} />}
+        {!muted && (
+          <>
+            <ReportButton postId={id} authorId={user?.id} />
+            <DeleteButton
+              postId={id}
+              authorId={user?.id}
+              onDelete={() => setDeleted(true)}
+            />
+          </>
+        )}
       </section>
     </>
   )

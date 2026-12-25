@@ -203,6 +203,14 @@ export const updateExists = async (updateId) =>
     })
     .then((r) => r.length > 0);
 
+// old posts can have a second copy with no account, the site never shows those
+export const findUpdate = async (ts) => {
+  const posts = await prisma.updates.findMany({
+    where: { messageTimestamp: parseFloat(ts) },
+  });
+  return posts?.find((post) => post.accountsID) ?? posts?.[0];
+};
+
 export const updateExistsTS = async (TS) => {
   try {
     const r = await prisma.updates.findMany({
