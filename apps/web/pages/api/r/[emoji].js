@@ -1,4 +1,5 @@
 import { getRawPosts, transformPost, withUsers } from '../posts'
+import { olderThan } from '../../../lib/pagination'
 import { cacheFeed } from '../../../lib/cache-control'
 
 const DEFAULT_MAX_RECORDS = 200
@@ -62,17 +63,12 @@ export default async (req, res) => {
     return res.status(404).json({ status: 404, error: 'Missing emoji name' })
   try {
     const posts =
-      (await getPosts(
-        emoji,
-        maxRecords,
-        emoji == 'summer-of-making'
-          ? {
-              postTime: {
-                lte: new Date(2021, 1)
-              }
-            }
-          : {}
-      )) || []
+      (await getPosts(emoji, maxRecords, {
+        ...olderThan(req.query?.before),
+        ...(emoji == 'summer-of-making'
+          ? { postTime: { lte: new Date(2021, 1) } }
+          : {})
+      })) || []
     cacheFeed(res)
     res.json(posts)
   } catch {

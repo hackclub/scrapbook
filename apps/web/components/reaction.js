@@ -2,9 +2,8 @@ import Link from 'next/link'
 import { EmojiImg } from './emoji'
 import { startCase } from 'lodash-es'
 import toast from 'react-hot-toast'
-import { mutate } from 'swr'
 
-async function clickEmoji(name, postID, swrKey) {
+async function clickEmoji(name, postID, refresh) {
   toast
     .promise(
       fetch(
@@ -21,9 +20,7 @@ async function clickEmoji(name, postID, swrKey) {
       }
     )
     .then(() => {
-      if (swrKey) {
-        mutate(swrKey)
-      }
+      refresh?.(postID)
     })
 }
 
@@ -35,7 +32,7 @@ const Reaction = ({
   authStatus,
   usersReacted,
   authSession,
-  swrKey
+  refresh
 }) => {
   let children = (
     <>
@@ -50,7 +47,7 @@ const Reaction = ({
       }`}
       aria-label={startCase(name)}
       title={startCase(name)}
-      onClick={() => clickEmoji(name, postID, swrKey)}
+      onClick={() => clickEmoji(name, postID, refresh)}
     >
       {children}
     </button>

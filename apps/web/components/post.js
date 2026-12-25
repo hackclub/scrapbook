@@ -54,7 +54,7 @@ const Post = ({
   muted = false,
   openEmojiPicker = () => {},
   authStatus,
-  swrKey,
+  refresh,
   authSession
 }) => {
   const [deleted, setDeleted] = useState(false)
@@ -185,7 +185,7 @@ const Post = ({
               postID={id}
               authStatus={authStatus}
               authSession={authSession}
-              swrKey={swrKey}
+              refresh={refresh}
             />
           ))}
           {authStatus == 'authenticated' && (

@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import useSWR from 'swr'
+import { useEffect, useRef } from 'react'
+import { uniqBy } from 'lodash-es'
+import useSWRInfinite from 'swr/infinite'
 import Posts from '../components/posts'
 
 const PAGE_SIZE = 48
-const MAX_POSTS = 300
+const LOAD_AHEAD = '1500px'
 
 const fetcher = async url => {
   const response = await fetch(url)
@@ -12,15 +13,46 @@ const fetcher = async url => {
 }
 
 const Feed = ({ src = '/api/posts', initialData = [], children, footer }) => {
-  const [count, setCount] = useState(PAGE_SIZE)
-  const key = `${src}?max=${count}`
-  const { data: posts, isLoading } = useSWR(key, fetcher, {
-    fallbackData: initialData,
-    keepPreviousData: true,
-    refreshInterval: 60000,
-    revalidateOnMount: false
-  })
-  const hasMore = posts.length >= count && count < MAX_POSTS
+  const end = useRef(null)
+  const {
+    data: pages,
+    size,
+    setSize,
+    error,
+    mutate
+  } = useSWRInfinite(
+    (index, previous) => {
+      if (index === 0) return `${src}?max=${PAGE_SIZE}`
+      const cursor = previous?.at(-1)?.cursor
+      return cursor
+        ? `${src}?max=${PAGE_SIZE}&before=${encodeURIComponent(cursor)}`
+        : null
+    },
+    fetcher,
+    {
+      fallbackData: [initialData],
+      refreshInterval: 60000,
+      revalidateOnMount: false
+    }
+  )
+  const posts = uniqBy(pages.flat(), 'id')
+  const loading = pages.length < size
+  const finished = !loading && !pages.at(-1)?.at(-1)?.cursor
+
+  useEffect(() => {
+    if (loading || finished || error) return
+    const observer = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && setSize(size => size + 1),
+      { rootMargin: LOAD_AHEAD }
+    )
+    observer.observe(end.current)
+    return () => observer.disconnect()
+  }, [loading, finished, error, pages.length, setSize])
+
+  const refresh = postId =>
+    mutate(undefined, {
+      revalidate: page => page?.some(post => post.id === postId)
+    })
 
   return (
     <main>
@@ -35,19 +67,17 @@ const Feed = ({ src = '/api/posts', initialData = [], children, footer }) => {
         }
       `}</style>
       {children}
-      <Posts posts={posts} swrKey={key} />
-      {hasMore || isLoading ? (
-        <button
-          type="button"
-          className="load-more"
-          disabled={isLoading}
-          onClick={() => setCount(count + PAGE_SIZE)}
-        >
-          {isLoading ? 'Loading...' : 'Load more'}
-        </button>
-      ) : (
-        footer
-      )}
+      <Posts posts={posts} refresh={refresh} />
+      <div ref={end} className="feed-end" aria-live="polite">
+        {error ? (
+          <button type="button" onClick={() => mutate()}>
+            Try again
+          </button>
+        ) : (
+          !finished && 'Loading more posts...'
+        )}
+      </div>
+      {finished && footer}
     </main>
   )
 }

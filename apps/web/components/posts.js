@@ -3,7 +3,6 @@ import Masonry from 'react-masonry-css'
 import Post from '../components/post'
 import { Close } from '../components/close'
 import toast from 'react-hot-toast'
-import { mutate } from 'swr'
 import { useState } from 'react'
 import { useSession } from '../lib/auth-client'
 
@@ -11,7 +10,7 @@ const EmojiPicker = dynamic(() => import('emoji-picker-react'), {
   ssr: false
 })
 
-const Posts = ({ posts = [], swrKey = null }) => {
+const Posts = ({ posts = [], refresh = () => {} }) => {
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
   const [emojiPickerPostiD, setEmojiPickerPostID] = useState('')
   function openEmojiPicker(postID) {
@@ -33,9 +32,7 @@ const Posts = ({ posts = [], swrKey = null }) => {
         }
       )
       .then(() => {
-        if (swrKey) {
-          mutate(swrKey)
-        }
+        refresh(emojiPickerPostiD)
       })
   }
   const { data: session, status } = useSession()
@@ -83,7 +80,7 @@ const Posts = ({ posts = [], swrKey = null }) => {
             openEmojiPicker={openEmojiPicker}
             authStatus={status}
             authSession={session}
-            swrKey={swrKey}
+            refresh={refresh}
             {...post}
           />
         ))}

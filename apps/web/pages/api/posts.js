@@ -2,7 +2,7 @@ import { compact, map } from 'lodash-es'
 import { emojiUrl } from '../../lib/cachet'
 import prisma from '../../lib/prisma'
 import { publicProfile } from '../../lib/public-profile'
-import { postLimit } from '../../lib/pagination'
+import { olderThan, postCursor, postLimit } from '../../lib/pagination'
 import { cacheFeed } from '../../lib/cache-control'
 
 export function exclude(object, keys) {
@@ -28,9 +28,7 @@ export const getRawPosts = async (max = null, params = {}, api = false) => {
     select: { id: true }
   })
   const opts = {
-    orderBy: {
-      postTime: 'desc'
-    },
+    orderBy: [{ postTime: 'desc' }, { id: 'desc' }],
     include: {
       emojiReactions: {
         include: {
@@ -78,6 +76,7 @@ export const transformReactions = (raw = []) =>
 export const transformPost = p => {
   return {
     id: p.id,
+    cursor: postCursor(p),
     user: publicProfile(
       p.user
         ? {
@@ -142,9 +141,10 @@ export const getPosts = async (where = {}, max = null, api = false) => {
 
 export default async (req, res) => {
   try {
-    let where = {}
+    let where = olderThan(req.query.before)
     if (req.query.gt) {
       where = {
+        ...where,
         postTime: {
           gt: new Date(req.query.gt * 1000) // multiply by 1000 to get timestamp
         }
