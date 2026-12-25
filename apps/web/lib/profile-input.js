@@ -6,28 +6,19 @@ export function profileInput(body) {
     throw new Error('Invalid profile')
   const data = { ...body }
   for (const field of [
-    'name',
     'username',
-    'location',
-    'description',
     'pronouns',
-    'banner',
-    'logo',
     'website',
     'github',
     'avatar',
     'cssURL'
   ]) {
     const value = data[field]
-    if (
-      value != null &&
-      (typeof value !== 'string' ||
-        value.length > (field === 'description' ? 10000 : 2000))
-    ) {
+    if (value != null && (typeof value !== 'string' || value.length > 2000)) {
       throw new Error('Invalid profile field')
     }
   }
-  for (const field of ['website', 'github', 'avatar', 'banner', 'logo']) {
+  for (const field of ['website', 'github', 'avatar']) {
     const value = data[field]
     if (!value) continue
     const url = new URL(

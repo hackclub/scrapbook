@@ -15,7 +15,6 @@ import prisma from "../lib/prisma.js";
 import Bottleneck from "bottleneck";
 const limiter = new Bottleneck({ maxConcurrent: 1 });
 import channelKeywords from "../lib/channelKeywords.js";
-import clubEmojis from "../lib/clubEmojis.js";
 import { commands } from "../commands/commands.js";
 import metrics from "../metrics.js";
 
@@ -109,22 +108,6 @@ export default async ({ event }) => {
     if (!update) return;
     const postExists = await updateExists(update.id);
     const reactionExists = await emojiExists(reaction, update.id);
-    if (Object.keys(clubEmojis).includes(emojiRecord.name)) {
-      await prisma.clubUpdate.create({
-        data: {
-          update: {
-            connect: {
-              id: update.id,
-            },
-          },
-          club: {
-            connect: {
-              slug: clubEmojis[emojiRecord.name],
-            },
-          },
-        },
-      });
-    }
     if (!reactionExists) {
       // Post hasn't been reacted to yet at all, or it has been reacted to, but not with this emoji
       const userRecord = await getUserRecord(user);

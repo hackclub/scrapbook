@@ -14,14 +14,6 @@ import {
 
 let currentSession: any = null
 const database = {
-  club: {
-    findFirst: mock(async () => ({ id: 'club-a', customDomain: null })),
-    update: mock(async args => args.data)
-  },
-  clubMember: {
-    deleteMany: mock(async () => ({ count: 0 })),
-    create: mock(async args => args.data)
-  },
   emojiType: {
     findUnique: mock(async () => null),
     create: mock(async args => args.data)
@@ -69,14 +61,8 @@ process.env.R2_SECRET_ACCESS_KEY = 'offline-test'
 const { default: presign } = await import('../apps/web/pages/api/presigned-s3')
 const { default: deletePost } =
   await import('../apps/web/pages/api/web/post/delete')
-const { default: editClub } =
-  await import('../apps/web/pages/api/web/clubs/[id]/edit')
-const { default: removeMember } =
-  await import('../apps/web/pages/api/web/clubs/[id]/remove-member')
 const { default: editProfile } =
   await import('../apps/web/pages/api/web/profile/edit')
-const { default: addMember } =
-  await import('../apps/web/pages/api/web/clubs/[id]/add-member')
 const { default: newReaction } =
   await import('../apps/web/pages/api/web/reactions/new')
 const { withUsers } = await import('../apps/web/pages/api/posts')
@@ -119,7 +105,7 @@ function request(overrides = {}) {
       origin: 'https://scrapbook.test',
       'content-type': 'application/json'
     },
-    query: { id: 'club-a' },
+    query: {},
     body: {},
     ...overrides
   }
@@ -157,58 +143,6 @@ for (const req of [
 
 test('same-origin JSON mutations are permitted', () => {
   expect(requireMutation(request(), response())).toBe(true)
-})
-
-test('club edits reject signed-in non-admins before database or domain calls', async () => {
-  currentSession = {
-    user: { id: 'me', ClubMember: [{ clubId: 'club-a', admin: false }] }
-  }
-  const fetcher = spyOn(globalThis, 'fetch').mockRejectedValue(
-    new Error('Must not call Vercel')
-  )
-  const res = response()
-  await editClub(request({ body: { id: 'club-a', name: 'Taken over' } }), res)
-  expect(res.code).toBe(403)
-  expect(database.club.findFirst).not.toHaveBeenCalled()
-  expect(database.club.update).not.toHaveBeenCalled()
-  expect(fetcher).not.toHaveBeenCalled()
-})
-
-test('club edit uses route id and excludes nested membership and post writes', async () => {
-  currentSession = {
-    user: { id: 'me', ClubMember: [{ clubId: 'club-a', admin: true }] }
-  }
-  const res = response()
-  await editClub(
-    request({
-      body: {
-        id: 'victim-club',
-        name: 'My club',
-        members: { deleteMany: {} },
-        updates: { deleteMany: {} }
-      }
-    }),
-    res
-  )
-  expect(res.code).toBe(200)
-  const update = database.club.update.mock.calls[0][0]
-  expect(update.where).toEqual({ id: 'club-a' })
-  expect(update.data.members).toBeUndefined()
-  expect(update.data.updates).toBeUndefined()
-  expect(update.data.id).toBeUndefined()
-})
-
-test('member deletion is constrained to the club the caller administers', async () => {
-  currentSession = {
-    user: { id: 'me', ClubMember: [{ clubId: 'club-a', admin: true }] }
-  }
-  const res = response()
-  await removeMember(request({ body: { member: 'membership-in-club-b' } }), res)
-  expect(database.clubMember.deleteMany.mock.calls[0][0].where).toEqual({
-    id: 'membership-in-club-b',
-    clubId: 'club-a'
-  })
-  expect(res.code).toBe(404)
 })
 
 test('profile editing cannot replace identity-owned email', async () => {
@@ -325,16 +259,6 @@ test('Cachet placeholders and outages preserve the local profile', async () => {
   }
 })
 
-test('member removal rejects a missing id rather than deleting every membership', async () => {
-  currentSession = {
-    user: { id: 'me', ClubMember: [{ clubId: 'club-a', admin: true }] }
-  }
-  const res = response()
-  await removeMember(request(), res)
-  expect(res.code).toBe(400)
-  expect(database.clubMember.deleteMany).not.toHaveBeenCalled()
-})
-
 test('public post limits bound oversized, negative and fractional input', () => {
   expect(postLimit('100000000')).toBe(300)
   expect(postLimit('-10')).toBe(200)
@@ -436,37 +360,6 @@ test('avatar redirects only accept known image hosts', () => {
     null
   ])
     expect(isAvatarUrl(url)).toBe(false)
-})
-
-test('adding a member takes a username and never creates or looks up by email', async () => {
-  currentSession = {
-    user: { id: 'me', ClubMember: [{ clubId: 'club-a', admin: true }] }
-  }
-  const byEmail = response()
-  await addMember(request({ body: { email: 'victim@example.test' } }), byEmail)
-  expect(byEmail.code).toBe(400)
-  expect(database.accounts.findUnique).not.toHaveBeenCalled()
-
-  const unknown = response()
-  await addMember(request({ body: { username: 'nobody' } }), unknown)
-  expect(unknown.code).toBe(404)
-  expect(database.accounts.create).not.toHaveBeenCalled()
-
-  database.accounts.findUnique.mockResolvedValueOnce({
-    id: 'friend',
-    ClubMember: []
-  } as any)
-  const added = response()
-  await addMember(
-    request({ body: { username: '@friend', admin: 'yes' } }),
-    added
-  )
-  expect(added.body).toEqual({ added: true })
-  expect(database.clubMember.create.mock.calls[0][0].data).toEqual({
-    clubId: 'club-a',
-    accountId: 'friend',
-    admin: false
-  })
 })
 
 test('reactions cannot register an arbitrary image as an emoji', async () => {

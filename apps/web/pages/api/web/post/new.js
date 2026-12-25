@@ -38,26 +38,6 @@ export default async (req, res) => {
     let muxAssetIDs = []
     let muxPlaybackIDs = []
 
-    let clubKeys = Object.keys(req.body)
-      .filter(x => x.includes('club-'))
-      .map(key => key.replace('club-', ''))
-
-    if (clubKeys.length !== 0) {
-      const clubId = clubKeys[0]
-      const isMember = await prisma.clubMember.findFirst({
-        where: {
-          clubId,
-          accountId: session.user.id
-        },
-        select: { id: true }
-      })
-      if (!isMember) {
-        return res
-          .status(403)
-          .json({ error: true, message: 'Not a member of that club' })
-      }
-    }
-
     await Promise.all(
       req.body.attachments.map(async attachment => {
         let filename = attachment.split('.')
@@ -82,16 +62,7 @@ export default async (req, res) => {
         text: req.body.text,
         attachments: req.body.attachments,
         muxAssetIDs,
-        muxPlaybackIDs,
-        ...(clubKeys.length != 0
-          ? {
-              ClubUpdate: {
-                create: {
-                  clubId: clubKeys[0]
-                }
-              }
-            }
-          : {})
+        muxPlaybackIDs
       },
       include: {
         Accounts: true

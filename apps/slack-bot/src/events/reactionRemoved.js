@@ -2,8 +2,6 @@ import { getReactionRecord } from "../lib/reactions.js";
 import { getUserRecord } from "../lib/users.js";
 import Bottleneck from "bottleneck";
 import prisma from "../lib/prisma.js";
-import clubEmojis from "../lib/clubEmojis.js";
-import { getEmojiRecord } from "../lib/emojis.js";
 import { findUpdate } from "../lib/updates.js";
 
 const limiter = new Bottleneck({
@@ -30,26 +28,6 @@ export default async ({ event }) => {
             id: reactionRecord.id,
           },
         });
-        const emojiRecord = await getEmojiRecord(reaction);
-        if (Object.keys(clubEmojis).includes(emojiRecord.name)) {
-          /*
-          console.log({
-            updateId: update.id,
-            club: {
-              slug: clubEmojis[emojiRecord.name]
-            }
-          })
-          */
-
-          await prisma.clubUpdate.deleteMany({
-            where: {
-              updateId: update.id,
-              club: {
-                slug: clubEmojis[emojiRecord.name],
-              },
-            },
-          });
-        }
       } else {
         await prisma.emojiReactions.update({
           where: { id: reactionRecord.id },

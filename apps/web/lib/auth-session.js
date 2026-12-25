@@ -5,14 +5,6 @@ import { requireMutation } from './request-security'
 import { identicon } from './avatar'
 import { profileAvatar } from './cachet'
 
-const accountInclude = {
-  ClubMember: {
-    include: {
-      club: true
-    }
-  }
-}
-
 export async function getServerAuthSession(req) {
   const authSession = await getAuth().api.getSession({
     headers: fromNodeHeaders(req.headers)
@@ -21,8 +13,7 @@ export async function getServerAuthSession(req) {
   if (!authSession?.user?.id) return null
 
   const user = await prisma.accounts.findUnique({
-    where: { id: authSession.user.id },
-    include: accountInclude
+    where: { id: authSession.user.id }
   })
 
   if (!user) return null

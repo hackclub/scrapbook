@@ -100,6 +100,7 @@ let nextConfig = withMDX({
   },
   async redirects() {
     return [
+      { source: '/clubs/:path*', destination: '/', permanent: false },
       {
         source: '/attachments/:path*',
         destination: 'https://dl.airtable.com/.attachmentThumbnails/:path*',
