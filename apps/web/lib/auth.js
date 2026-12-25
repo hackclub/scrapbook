@@ -111,32 +111,6 @@ export async function consolidateIdentityAccount(identity) {
         data: { userId: accountWithSlackID.id }
       })
 
-      const [emailMemberships, slackMemberships] = await Promise.all([
-        tx.clubMember.findMany({ where: { accountId: accountWithEmail.id } }),
-        tx.clubMember.findMany({ where: { accountId: accountWithSlackID.id } })
-      ])
-      const slackMembershipByClub = new Map(
-        slackMemberships.map(membership => [membership.clubId, membership])
-      )
-
-      for (const membership of emailMemberships) {
-        const existing = slackMembershipByClub.get(membership.clubId)
-        if (existing) {
-          if (membership.admin && !existing.admin) {
-            await tx.clubMember.update({
-              where: { id: existing.id },
-              data: { admin: true }
-            })
-          }
-          await tx.clubMember.delete({ where: { id: membership.id } })
-        } else {
-          await tx.clubMember.update({
-            where: { id: membership.id },
-            data: { accountId: accountWithSlackID.id }
-          })
-        }
-      }
-
       for (const field of ['authorId', 'resolvedById'])
         await tx.postReport.updateMany({
           where: { [field]: accountWithEmail.id },
