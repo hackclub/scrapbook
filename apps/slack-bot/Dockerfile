@@ -15,6 +15,7 @@ RUN cd apps/slack-bot && bun run generate \
 FROM dhi.io/bun:1
 ENV NODE_ENV=production
 WORKDIR /app
+COPY --from=mwader/static-ffmpeg:9.1-1@sha256:52d9dd0ea1d6521e6205634f27bb187860b1c5a4bb8f7f1279aded27184ae138 /ffmpeg /ffprobe /usr/local/bin/
 COPY --from=build --chown=65532:65532 /app/node_modules ./node_modules
 COPY --from=build --chown=65532:65532 /app/apps/slack-bot ./apps/slack-bot
 WORKDIR /app/apps/slack-bot

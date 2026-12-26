@@ -37,8 +37,6 @@ export const createUpdate = async (files = [], channel, ts, user, text) => {
   }
 
   let attachments = [];
-  let videos = [];
-  let videoPlaybackIds = [];
 
   const channelInfo = await app.client.conversations.info({
     token: process.env.SLACK_BOT_TOKEN,
@@ -61,11 +59,7 @@ export const createUpdate = async (files = [], channel, ts, user, text) => {
         await postEphemeral(channel, t("messages.errors.filetype"), user, ts);
         return;
       }
-      attachments.push(publicUrl.url);
-      if (publicUrl.muxId) {
-        videos.push(publicUrl.muxId);
-        videoPlaybackIds.push(publicUrl.muxPlaybackId);
-      }
+      attachments.push(publicUrl);
     }),
   ]);
 
@@ -92,7 +86,7 @@ export const createUpdate = async (files = [], channel, ts, user, text) => {
     }
   }
 
-  if (attachments.length + videos.length === 0) {
+  if (attachments.length === 0) {
     await Promise.all([
       react("remove", channel, ts, "beachball"),
       react("add", channel, ts, "x"),
@@ -131,8 +125,6 @@ export const createUpdate = async (files = [], channel, ts, user, text) => {
       messageTimestamp: parseFloat(ts),
       text: messageText,
       attachments: attachments,
-      muxAssetIDs: videos,
-      muxPlaybackIDs: videoPlaybackIds,
       channel: channel,
     },
   });
@@ -230,12 +222,9 @@ export const deleteUpdate = async (ts) => {
   const posts = must(
     await prisma.updates.findMany({
       where,
-      select: { attachments: true, muxAssetIDs: true },
+      select: { attachments: true },
     }),
   );
   must(await prisma.updates.deleteMany({ where }));
-  await deleteStoredFiles(
-    posts.flatMap((post) => post.attachments),
-    posts.flatMap((post) => post.muxAssetIDs),
-  );
+  await deleteStoredFiles(posts.flatMap((post) => post.attachments));
 };

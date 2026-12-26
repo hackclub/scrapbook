@@ -1,13 +1,7 @@
 import { uploadFile } from "./s3.js";
-import Mux from "@mux/ts";
 import { v4 as uuidv4 } from "uuid";
 import fetch from "node-fetch";
 import convert from "heic-convert";
-
-const mux = new Mux({
-  tokenId: process.env.MUX_TOKEN_ID,
-  tokenSecret: process.env.MUX_TOKEN_SECRET,
-});
 
 const isFileType = (types, fileName) =>
   types.some((el) => fileName.toLowerCase().endsWith(el));
@@ -66,12 +60,5 @@ export const getPublicFileUrl = async (urlPrivate) => {
     contentType = "image/jpeg";
   }
 
-  const url = await uploadFile(`${uuidv4()}-${fileName}`, body, contentType);
-  if (!isVideo) return { url, muxId: null, muxPlaybackId: null };
-
-  const asset = await mux.video.assets.create({
-    inputs: [{ url }],
-    playback_policies: ["public"],
-  });
-  return { url, muxId: asset.id, muxPlaybackId: asset.playback_ids[0].id };
+  return uploadFile(`${uuidv4()}-${fileName}`, body, contentType);
 };

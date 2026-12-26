@@ -101,11 +101,6 @@ export const transformPost = p => {
           url => typeof url === 'string' && !isBrokenMediaURL(url)
         )
       : [],
-    mux: Array.isArray(p.muxPlaybackIDs)
-      ? p.muxPlaybackIDs.filter(
-          id => typeof id === 'string' && id.trim().length > 0
-        )
-      : [],
     reactions: transformReactions(p.emojiReactions) || []
   }
 }

@@ -68,10 +68,6 @@ let nextConfig = withMDX({
       {
         protocol: 'https',
         hostname: 'raw.githubusercontent.com'
-      },
-      {
-        protocol: 'https',
-        hostname: 'image.mux.com'
       }
     ],
     formats: ['image/webp']

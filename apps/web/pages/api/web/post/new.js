@@ -1,12 +1,6 @@
-import Mux from '@mux/ts'
 import { requireVerifiedWebUser } from '../../../../lib/auth-session'
 import prisma from '../../../../lib/prisma'
 import { ownedUploadKey } from '../../../../lib/uploads'
-
-const mux = new Mux({
-  tokenId: process.env.MUX_TOKEN_ID,
-  tokenSecret: process.env.MUX_TOKEN_SECRET
-})
 
 export default async (req, res) => {
   if (req.method !== 'POST') {
@@ -35,34 +29,11 @@ export default async (req, res) => {
   }
 
   try {
-    let muxAssetIDs = []
-    let muxPlaybackIDs = []
-
-    await Promise.all(
-      req.body.attachments.map(async attachment => {
-        let filename = attachment.split('.')
-        if (
-          ['mp4', 'mov', 'webm'].includes(
-            filename[filename.length - 1].toLowerCase()
-          )
-        ) {
-          let asset = await mux.video.assets.create({
-            inputs: [{ url: attachment }],
-            playback_policies: ['public']
-          })
-          muxAssetIDs.push(asset.id)
-          muxPlaybackIDs.push(asset.playback_ids[0].id)
-        }
-      })
-    )
-
     let update = await prisma.updates.create({
       data: {
         accountsID: session.user.id,
         text: req.body.text,
-        attachments: req.body.attachments,
-        muxAssetIDs,
-        muxPlaybackIDs
+        attachments: req.body.attachments
       },
       include: {
         Accounts: true

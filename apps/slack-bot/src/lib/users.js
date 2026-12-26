@@ -96,7 +96,7 @@ export const forgetUser = async (slackID) => {
     const posts = must(
       await tx.updates.findMany({
         where,
-        select: { attachments: true, muxAssetIDs: true },
+        select: { attachments: true },
       }),
     );
     must(await tx.emojiReactions.deleteMany({ where: { update: where } }));
@@ -106,10 +106,10 @@ export const forgetUser = async (slackID) => {
   });
   if (account?.bannedAt) return "banned";
 
-  const failed = await deleteStoredFiles(
-    [account?.avatar, ...posts.flatMap((post) => post.attachments)],
-    posts.flatMap((post) => post.muxAssetIDs),
-  );
+  const failed = await deleteStoredFiles([
+    account?.avatar,
+    ...posts.flatMap((post) => post.attachments),
+  ]);
   return failed ? "partial" : "done";
 };
 

@@ -24,7 +24,7 @@ export const uploadFile = async (key, body, contentType) => {
       ContentType: contentType,
     },
   }).done();
-  return PUBLIC_URL + encodeURIComponent(key);
+  return PUBLIC_URL + key.split("/").map(encodeURIComponent).join("/");
 };
 
 export default s3;

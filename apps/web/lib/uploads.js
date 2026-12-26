@@ -13,3 +13,8 @@ export function ownedUploadKey(value, accountId) {
     return null
   }
 }
+
+export const isUploadedVideo = url =>
+  typeof url === 'string' &&
+  url.startsWith(`https://${UPLOAD_HOST}/`) &&
+  /\.(mp4|mov|webm)$/i.test(url)

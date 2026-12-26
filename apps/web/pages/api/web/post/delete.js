@@ -27,8 +27,7 @@ export default async (req, res) => {
         accountsID: true,
         accountsSlackID: true,
         messageTimestamp: true,
-        attachments: true,
-        muxAssetIDs: true
+        attachments: true
       }
     })
 
