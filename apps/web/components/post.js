@@ -9,6 +9,7 @@ import Reaction from './reaction'
 import ReportButton from './report-button'
 import DeleteButton from './delete-button'
 import PostTime from './post-time'
+import { isUploadedVideo } from '../lib/uploads'
 
 const imageFileTypes = ['jpg', 'jpeg', 'png', 'gif', 'webp']
 
@@ -47,7 +48,6 @@ const Post = ({
   },
   text,
   attachments = [],
-  mux = [],
   reactions = [],
   postedAt,
   slackUrl,
@@ -66,7 +66,8 @@ const Post = ({
   const audioAttachments = filter(attachments, attachment =>
     endsWithAny(audioFileTypes, attachment)
   )
-  const visualCount = imageAttachments.length + mux.length
+  const videoAttachments = filter(attachments, isUploadedVideo)
+  const visualCount = imageAttachments.length + videoAttachments.length
   const attachmentSizes = getAttachmentSizes({ profile, visualCount })
 
   return (
@@ -136,7 +137,7 @@ const Post = ({
           </Link>
         )}
         <Content>{text}</Content>
-        {(attachments.length > 0 || mux.length > 0) && (
+        {attachments.length > 0 && (
           <div
             className={`post-attachments ${visualCount > 1 ? 'post-attachments-many' : ''}`}
             data-count={visualCount}
@@ -172,8 +173,8 @@ const Post = ({
                 preload="metadata"
               />
             ))}
-            {mux.map(id => (
-              <Video key={id} mux={id} />
+            {videoAttachments.map(video => (
+              <Video key={video} src={video} />
             ))}
           </div>
         )}

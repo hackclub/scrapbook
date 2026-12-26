@@ -11,6 +11,10 @@ class OfflineApp extends bolt.App {
 mock.module('@slack/bolt', () => ({ ...bolt, App: OfflineApp }))
 mock.module('node-fetch', () => ({
   default: async url => {
+    if (url === slackVideo)
+      return new Response('video', {
+        headers: { 'content-type': 'binary/octet-stream' }
+      })
     if (url === slackFile)
       return new Response('<!DOCTYPE html>', {
         headers: { 'content-type': 'text/html' }
@@ -25,14 +29,13 @@ mock.module('node-fetch', () => ({
 }))
 
 const slackFile = 'https://files.slack.com/files-pri/T1-F1/cat.png'
+const slackVideo = 'https://files.slack.com/files-pri/T1-F2/clip.MOV'
 const originalCwd = process.cwd()
 process.chdir(new URL('../apps/slack-bot', import.meta.url).pathname)
 Object.assign(process.env, {
   PORT: '13101',
   SLACK_SIGNING_SECRET: 'offline-test-secret',
   SLACK_BOT_TOKEN: 'xoxb-offline-test',
-  MUX_TOKEN_ID: 'offline-test',
-  MUX_TOKEN_SECRET: 'offline-test',
   PLUGINS_AIRTABLE_API_KEY: 'offline-test',
   PLUGINS_AIRTABLE_BASE_ID: 'appOfflineTest',
   GRAPHITE_HOST: '127.0.0.1'
@@ -109,14 +112,9 @@ test('streak updates reject when user lookup fails', async () => {
   }
 })
 
-test('streak resets and Mux callbacks are not reachable over HTTP', async () => {
+test('streak resets are not reachable over HTTP', async () => {
   const streaks = await fetch('http://127.0.0.1:13101/api/streakResetter')
-  const mux = await fetch('http://127.0.0.1:13101/api/mux', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'video.asset.ready', data: { id: 'x' } })
-  })
-  expect([streaks.status, mux.status]).toEqual([404, 404])
+  expect(streaks.status).toBe(404)
 })
 
 test('streak resets only message people whose streak just ended', async () => {
@@ -232,7 +230,13 @@ test('deleting a post deletes its files unless another post uses them', async ()
   const base = 'https://scrapbook.hackclub-assets.com/'
   const spies = [
     spyOn(prisma.updates, 'findMany').mockResolvedValue([
-      { attachments: [base + 'mine.png', base + 'shared.png'], muxAssetIDs: [] }
+      {
+        attachments: [
+          base + 'mine.png',
+          base + 'shared.png',
+          base + 'videos/mine.mp4'
+        ]
+      }
     ]),
     spyOn(prisma.updates, 'deleteMany').mockResolvedValue({ count: 1 }),
     spyOn(prisma.updates, 'count').mockImplementation(async ({ where }) =>
@@ -244,7 +248,9 @@ test('deleting a post deletes its files unless another post uses them', async ()
   try {
     await deleteUpdate('1.5')
     expect(send.mock.calls.map(([command]) => command.input.Key)).toEqual([
-      'mine.png'
+      'mine.png',
+      'videos/mine.mp4',
+      'videos/mine.jpg'
     ])
   } finally {
     for (const spy of [...spies, send]) spy.mockRestore()
@@ -281,4 +287,24 @@ test('changes go to the copy of a post that the site shows', async () => {
   ])
   expect((await findUpdate('1.000001')).id).toBe('shown')
   find.mockRestore()
+})
+
+test('only new uploads are sent to the video worker', async () => {
+  const { isUnprocessed } = await import('../apps/slack-bot/src/lib/videos.js')
+  const base = 'https://scrapbook.hackclub-assets.com/'
+  expect(isUnprocessed(base + 'web/me/a.MOV')).toBe(true)
+  expect(isUnprocessed(base + 'videos/web/me/a.mp4')).toBe(false)
+  expect(isUnprocessed(base + 'web/me/a.png')).toBe(false)
+  expect(isUnprocessed('https://example.com/a.mp4')).toBe(false)
+})
+
+test('slack videos without a real content type are accepted', async () => {
+  const { default: s3 } = await import('../apps/slack-bot/src/lib/s3.js')
+  const send = spyOn(s3, 'send').mockResolvedValue({})
+  try {
+    expect(await getPublicFileUrl(slackVideo)).toEndWith('-clip.MOV')
+    expect(send.mock.calls[0][0].input.ContentType).toBe('video/quicktime')
+  } finally {
+    send.mockRestore()
+  }
 })

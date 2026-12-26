@@ -17,16 +17,11 @@ export default async (req, res) => {
 
   const posts = await getPosts(profile)
 
-  posts.forEach(({ text, attachments, mux }) => {
+  posts.forEach(({ text, attachments }) => {
     feed.item({
       title: `${username}'s scrapbook update`,
       description: text,
-      enclosure: attachments[0]
-        ? { url: attachments[0] }
-        : mux[0] && {
-            url: `https://image.mux.com/${mux[0]}/thumbnail.jpg?width=512&fit_mode=pad&time=0`,
-            type: 'image/jpg'
-          }
+      enclosure: attachments[0] && { url: attachments[0] }
     })
   })
 

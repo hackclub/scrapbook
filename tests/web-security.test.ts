@@ -417,14 +417,13 @@ test('deleting a post removes its videos but not files of other people', async (
   database.updates.findUnique.mockResolvedValueOnce({
     id: 'post',
     accountsID: 'me',
-    attachments: [base + 'me/a.mp4', base + 'victim/b.png'],
-    muxAssetIDs: ['video']
+    attachments: [base + 'me/a.mp4', base + 'victim/b.png']
   } as any)
   const res = response()
   await deletePost(request({ body: { id: 'post' } }), res)
   expect(res.code).toBe(200)
   expect(deletedFiles.mock.calls[0]).toMatchObject([
-    { attachments: [base + 'me/a.mp4'], muxAssetIDs: ['video'] }
+    { attachments: [base + 'me/a.mp4'] }
   ])
 })
 
@@ -446,8 +445,7 @@ test('only admins can delete posts of other people', async () => {
   const post = {
     id: 'post',
     accountsID: 'author',
-    attachments: [url],
-    muxAssetIDs: []
+    attachments: [url]
   } as any
   const remove = async user => {
     currentSession = { user }

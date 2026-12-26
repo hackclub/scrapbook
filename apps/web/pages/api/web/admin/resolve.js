@@ -57,7 +57,7 @@ export default async (req, res) => {
     if (!deletePost) return null
     const existing = await tx.updates.findUnique({
       where: { id: report.updateId },
-      select: { attachments: true, muxAssetIDs: true }
+      select: { attachments: true }
     })
     if (!existing) return null
     await tx.emojiReactions.deleteMany({ where: { updateId: report.updateId } })

@@ -19,6 +19,7 @@ import forget, { isForgetRequest } from "./events/forget.js";
 import reactionAdded from "./events/reactionAdded.js";
 import reactionRemoved from "./events/reactionRemoved.js";
 import { commands } from "./commands/commands.js";
+import { startVideoWorker } from "./lib/videos.js";
 import metrics from "./metrics.js";
 
 const receiver = new ExpressReceiver({
@@ -113,6 +114,7 @@ try {
 (async () => {
   await app.start(process.env.PORT || 3001);
   setInterval(resetStreaks, 60 * 60 * 1000);
+  startVideoWorker();
   let latestCommitMsg = "misc...";
   await fetch("https://api.github.com/repos/hackclub/scrappy/commits/main")
     .then((r) => r.json())

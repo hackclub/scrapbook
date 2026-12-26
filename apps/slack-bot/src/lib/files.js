@@ -1,13 +1,7 @@
 import { uploadFile } from "./s3.js";
-import Mux from "@mux/ts";
 import { v4 as uuidv4 } from "uuid";
 import fetch from "node-fetch";
 import convert from "heic-convert";
-
-const mux = new Mux({
-  tokenId: process.env.MUX_TOKEN_ID,
-  tokenSecret: process.env.MUX_TOKEN_SECRET,
-});
 
 const CONTENT_TYPES = {
   jpg: "image/jpeg",
@@ -24,9 +18,6 @@ const CONTENT_TYPES = {
   mov: "video/quicktime",
   webm: "video/webm",
 };
-
-const isFileType = (types, fileName) =>
-  types.some((el) => fileName.toLowerCase().endsWith(el));
 
 // Remote files (files.remote.add) let anyone put an arbitrary URL in url_private,
 // so only ever send the bot token to Slack's own hosts.
@@ -49,14 +40,8 @@ export const isSlackFileUrl = (url) => {
 export const getPublicFileUrl = async (urlPrivate) => {
   if (!isSlackFileUrl(urlPrivate)) return null;
   let fileName = urlPrivate.split("/").pop();
-  const isImage = isFileType(
-    ["jpg", "jpeg", "png", "gif", "webp", "heic"],
-    fileName,
-  );
-  const isAudio = isFileType(["mp3", "wav", "aiff", "m4a"], fileName);
-  const isVideo = isFileType(["mp4", "mov", "webm"], fileName);
-
-  if (!isImage && !isAudio && !isVideo) return null;
+  const extension = fileName.split(".").pop().toLowerCase();
+  if (!Object.hasOwn(CONTENT_TYPES, extension)) return null;
   const file = await fetch(urlPrivate, {
     redirect: "manual",
     headers: {
@@ -66,7 +51,7 @@ export const getPublicFileUrl = async (urlPrivate) => {
   let contentType = file.headers.get("content-type")?.split(";")[0] ?? "";
   // slack sends most videos without their real type
   if (contentType === "binary/octet-stream")
-    contentType = CONTENT_TYPES[fileName.split(".").pop().toLowerCase()];
+    contentType = CONTENT_TYPES[extension];
   // slack answers with a redirect or an html page when the token can't read the file
   if (!file.ok || !/^(image\/(?!svg)|audio\/|video\/)/.test(contentType)) {
     file.body?.destroy?.();
@@ -85,12 +70,5 @@ export const getPublicFileUrl = async (urlPrivate) => {
     contentType = "image/jpeg";
   }
 
-  const url = await uploadFile(`${uuidv4()}-${fileName}`, body, contentType);
-  if (!isVideo) return { url, muxId: null, muxPlaybackId: null };
-
-  const asset = await mux.video.assets.create({
-    inputs: [{ url }],
-    playback_policies: ["public"],
-  });
-  return { url, muxId: asset.id, muxPlaybackId: asset.playback_ids[0].id };
+  return uploadFile(`${uuidv4()}-${fileName}`, body, contentType);
 };
