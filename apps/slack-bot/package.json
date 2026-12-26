@@ -32,6 +32,6 @@
     "uuid": "14.0.3"
   },
   "devDependencies": {
-    "prisma": "7.10.1"
+    "prisma": "8.0.1"
   }
 }
