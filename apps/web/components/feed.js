@@ -51,7 +51,8 @@ const Feed = ({ src = '/api/posts', initialData = [], children, footer }) => {
 
   const refresh = postId =>
     mutate(undefined, {
-      revalidate: page => page?.some(post => post.id === postId)
+      // page is undefined until its first fetch, fallbackData is not cached
+      revalidate: page => !page || page.some(post => post.id === postId)
     })
 
   return (
