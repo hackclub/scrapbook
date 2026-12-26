@@ -9,6 +9,22 @@ const mux = new Mux({
   tokenSecret: process.env.MUX_TOKEN_SECRET,
 });
 
+const CONTENT_TYPES = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  heic: "image/heic",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  aiff: "audio/aiff",
+  m4a: "audio/mp4",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+};
+
 const isFileType = (types, fileName) =>
   types.some((el) => fileName.toLowerCase().endsWith(el));
 
@@ -48,6 +64,9 @@ export const getPublicFileUrl = async (urlPrivate) => {
     },
   });
   let contentType = file.headers.get("content-type")?.split(";")[0] ?? "";
+  // slack sends most videos without their real type
+  if (contentType === "binary/octet-stream")
+    contentType = CONTENT_TYPES[fileName.split(".").pop().toLowerCase()];
   // slack answers with a redirect or an html page when the token can't read the file
   if (!file.ok || !/^(image\/(?!svg)|audio\/|video\/)/.test(contentType)) {
     file.body?.destroy?.();
