@@ -11,6 +11,10 @@ class OfflineApp extends bolt.App {
 mock.module('@slack/bolt', () => ({ ...bolt, App: OfflineApp }))
 mock.module('node-fetch', () => ({
   default: async url => {
+    if (url === slackVideo)
+      return new Response('video', {
+        headers: { 'content-type': 'binary/octet-stream' }
+      })
     if (url === slackFile)
       return new Response('<!DOCTYPE html>', {
         headers: { 'content-type': 'text/html' }
@@ -25,6 +29,7 @@ mock.module('node-fetch', () => ({
 }))
 
 const slackFile = 'https://files.slack.com/files-pri/T1-F1/cat.png'
+const slackVideo = 'https://files.slack.com/files-pri/T1-F2/clip.MOV'
 const originalCwd = process.cwd()
 process.chdir(new URL('../apps/slack-bot', import.meta.url).pathname)
 Object.assign(process.env, {
@@ -291,4 +296,15 @@ test('only new uploads are sent to the video worker', async () => {
   expect(isUnprocessed(base + 'videos/web/me/a.mp4')).toBe(false)
   expect(isUnprocessed(base + 'web/me/a.png')).toBe(false)
   expect(isUnprocessed('https://example.com/a.mp4')).toBe(false)
+})
+
+test('slack videos without a real content type are accepted', async () => {
+  const { default: s3 } = await import('../apps/slack-bot/src/lib/s3.js')
+  const send = spyOn(s3, 'send').mockResolvedValue({})
+  try {
+    expect(await getPublicFileUrl(slackVideo)).toEndWith('-clip.MOV')
+    expect(send.mock.calls[0][0].input.ContentType).toBe('video/quicktime')
+  } finally {
+    send.mockRestore()
+  }
 })
