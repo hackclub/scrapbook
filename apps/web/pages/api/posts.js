@@ -2,6 +2,7 @@ import { compact, map } from 'lodash-es'
 import { emojiUrl } from '../../lib/cachet'
 import prisma from '../../lib/prisma'
 import { publicProfile } from '../../lib/public-profile'
+import { hideEmailMentions } from '../../lib/public-username'
 import { olderThan, postCursor, postLimit } from '../../lib/pagination'
 import { cacheFeed } from '../../lib/cache-control'
 
@@ -95,7 +96,7 @@ export const transformPost = p => {
     postedAt: p.messageTimestamp
       ? formatTS(p.messageTimestamp)
       : new Date(p.postTime).toISOString(),
-    text: p.text != null ? p.text : '',
+    text: p.text != null ? hideEmailMentions(p.text) : '',
     attachments: Array.isArray(p.attachments)
       ? p.attachments.filter(
           url => typeof url === 'string' && !isBrokenMediaURL(url)

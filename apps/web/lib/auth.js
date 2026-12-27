@@ -3,6 +3,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { genericOAuth } from 'better-auth/plugins'
 import prisma from './prisma'
 import { IDENTITY_PROVIDER_ID, IDENTITY_SCOPES } from './auth-constants'
+import { hasEmail } from './public-username'
 
 let _auth = null
 
@@ -29,8 +30,8 @@ function identityName(identity) {
   )
 }
 
-function usernameBase(name, email) {
-  const source = name || email?.split('@')[0] || 'scrapbooker'
+function usernameBase(name) {
+  const source = !name || hasEmail(name) ? 'scrapbooker' : name
   return (
     source
       .toLowerCase()
@@ -40,8 +41,8 @@ function usernameBase(name, email) {
   )
 }
 
-async function uniqueUsername(name, email) {
-  const base = usernameBase(name, email)
+async function uniqueUsername(name) {
+  const base = usernameBase(name)
   let candidate = base
   let suffix = 1
 
@@ -141,7 +142,7 @@ export async function consolidateIdentityAccount(identity) {
     return prisma.accounts.create({
       data: {
         ...profile,
-        username: await uniqueUsername(name, email),
+        username: await uniqueUsername(name),
         ...(slackID ? { slackID } : {})
       }
     })
@@ -275,7 +276,7 @@ function createAuth() {
         create: {
           before: async user => ({
             data: {
-              username: await uniqueUsername(user.name, user.email),
+              username: await uniqueUsername(user.name),
               legacyEmailVerified: user.emailVerified ? new Date() : null
             }
           })

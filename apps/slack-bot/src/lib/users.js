@@ -2,6 +2,7 @@ import prisma, { must } from "./prisma.js";
 import { app } from "../app.js";
 import { sample } from "./utils.js";
 import { deleteStoredFiles } from "./stored-files.js";
+import { hasEmail, publicUsername } from "./public-username.js";
 
 export const getUserRecord = async (userId) => {
   let user;
@@ -24,6 +25,7 @@ export const getUserRecord = async (userId) => {
       user.profile.display_name !== ""
         ? user.profile.display_name.replace(/\s/g, "")
         : user.profile.real_name.replace(/\s/g, "");
+    if (hasEmail(username)) username = userId;
     let tzOffset = profile.user.tz_offset;
     let tz = profile.user.tz.replaceAll("\\", "");
     let checkIfExists = await prisma.accounts.findFirst({
@@ -74,7 +76,7 @@ export const getUserRecord = async (userId) => {
     }
   }
 
-  return { ...record, slack: user };
+  return { ...record, username: publicUsername(record), slack: user };
 };
 
 // banned people can't be forgotten, that would clear the ban

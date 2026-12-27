@@ -1,12 +1,14 @@
 import { getRawPosts, transformPost, withUsers } from '../../posts'
 import prisma from '../../../../lib/prisma'
 import { publicProfile } from '../../../../lib/public-profile'
+import { hasEmail } from '../../../../lib/public-username'
 import { enrichPublicProfile } from '../../../../lib/cachet'
 import { cacheFeed } from '../../../../lib/cache-control'
 
 export const transformProfile = publicProfile
 
 export const getProfile = async (value, field = 'username') => {
+  if (field === 'username' && hasEmail(value)) return null
   let where = { bannedAt: null }
 
   where[field] = value
@@ -20,7 +22,7 @@ export const getProfile = async (value, field = 'username') => {
       transformProfile(
         (await prisma.accounts.findFirst(opts)) ||
           (field === 'username' && typeof value === 'string'
-            ? await prisma.accounts.findFirst({
+            ? (await prisma.accounts.findFirst({
                 where: {
                   bannedAt: null,
                   username: {
@@ -29,7 +31,13 @@ export const getProfile = async (value, field = 'username') => {
                   }
                 },
                 orderBy: { id: 'asc' }
-              })
+              })) ||
+              (await prisma.accounts.findFirst({
+                where: {
+                  bannedAt: null,
+                  OR: [{ slackID: value }, { id: value }]
+                }
+              }))
             : null)
       )
     )
@@ -58,9 +66,14 @@ export const getPosts = async (user, max = null) => {
 
 export const getMentions = async user => {
   try {
+    const account = await prisma.accounts.findUnique({
+      where: { id: user.id },
+      select: { username: true }
+    })
+    const names = new Set([user.username, account?.username].filter(Boolean))
     const allUpdates = await getRawPosts(null, {
       where: {
-        text: { contains: `@${user.username} ` }
+        OR: [...names].map(name => ({ text: { contains: `@${name} ` } }))
       }
     })
 

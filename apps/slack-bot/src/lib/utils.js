@@ -5,6 +5,7 @@ import { app } from "../app.js";
 import { v4 as uuidv4 } from "uuid";
 import { uploadFile } from "./s3.js";
 import { publicFetch } from "./public-fetch.js";
+import { hasEmail } from "./public-username.js";
 
 const replaceEmoji = (str) => emoji.emojify(str.replace(/::(.*):/, ":"));
 
@@ -49,7 +50,13 @@ export const formatText = async (text) => {
         app.client.users.profile
           .get({ user: u.substring(2, u.length - 1) })
           .then(({ profile }) => profile.display_name || profile.real_name)
-          .then((displayName) => (text = text.replace(u, `@${displayName}`)));
+          .then(
+            (displayName) =>
+              (text = text.replace(
+                u,
+                `@${hasEmail(displayName) ? uID : displayName}`,
+              )),
+          );
       } else text = text.replace(u, ` @${userRecord.username} `);
     }),
   );

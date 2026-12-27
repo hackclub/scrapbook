@@ -65,7 +65,11 @@ const { default: editProfile } =
   await import('../apps/web/pages/api/web/profile/edit')
 const { default: newReaction } =
   await import('../apps/web/pages/api/web/reactions/new')
-const { withUsers } = await import('../apps/web/pages/api/posts')
+const { transformPost, withUsers } = await import('../apps/web/pages/api/posts')
+const { default: usernames } = await import('../apps/web/pages/api/usernames')
+const { default: streaks } = await import('../apps/web/pages/api/streaks')
+const { getProfile } =
+  await import('../apps/web/pages/api/users/[username]/index')
 const { default: rss } = await import('../apps/web/pages/api/rss/[username]')
 const originalFetch = globalThis.fetch
 
@@ -475,4 +479,55 @@ test('paging continues after the last post, also when times are equal', () => {
   })
   for (const bad of [undefined, '', 'x', '_a', 'soon_a', ['a']])
     expect(olderThan(bad)).toEqual({})
+})
+
+test('usernames that are emails never leave the public API', async () => {
+  const email = 'private@example.test'
+  const account = { id: 'account', slackID: 'U0123456789', username: email }
+  expect(publicProfile(account).username).toBe('U0123456789')
+  expect(publicProfile({ ...account, slackID: null }).username).toBe('account')
+
+  database.accounts.findMany.mockResolvedValueOnce([
+    account,
+    { ...account, slackID: null },
+    { ...account, username: 'someone' }
+  ] as any)
+  const names = response()
+  await usernames(request({}), names)
+  expect(names.body).toEqual(['U0123456789', 'account', 'someone'])
+
+  database.accounts.findMany.mockResolvedValueOnce([account] as any)
+  const streakList = response()
+  await streaks(request({}), streakList)
+  expect(JSON.stringify(streakList.body)).not.toContain(email)
+
+  const post = transformPost({
+    id: 'post',
+    postTime: new Date(0),
+    text: `hi @${email} and @someone`,
+    user: account
+  })
+  expect(JSON.stringify(post)).not.toContain(email)
+  expect(post.text).toBe('hi @hidden-email and @someone')
+})
+
+test('a hidden username resolves by its public ID but not by email', async () => {
+  const account = { id: 'account', username: 'private@example.test' }
+  database.accounts.findFirst.mockClear()
+  expect(await getProfile('private@example.test')).toBeNull()
+  expect(database.accounts.findFirst).not.toHaveBeenCalled()
+  database.accounts.findFirst
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(account as any)
+  expect((await getProfile('account')).username).toBe('account')
+})
+
+test('a username cannot be changed to an email', async () => {
+  currentSession = { user: { id: 'me' } }
+  database.accounts.update.mockClear()
+  const res = response()
+  await editProfile(request({ body: { username: 'me@example.test' } }), res)
+  expect(res.code).toBe(400)
+  expect(database.accounts.update).not.toHaveBeenCalled()
 })

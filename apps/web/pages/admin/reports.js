@@ -6,14 +6,15 @@ import toast from 'react-hot-toast'
 import Post from '../../components/post'
 import { getServerAuthSession } from '../../lib/auth-session'
 import prisma from '../../lib/prisma'
+import { publicUsername } from '../../lib/public-username'
 import { transformPost, withUsers } from '../api/posts'
 
 const formatDate = iso => iso.slice(0, 16).replace('T', ' ') + ' UTC'
 
 const AccountLink = ({ account }) =>
   account ? (
-    <Link href={`/${encodeURIComponent(account.username)}`}>
-      @{account.username}
+    <Link href={`/${encodeURIComponent(publicUsername(account))}`}>
+      @{publicUsername(account)}
     </Link>
   ) : (
     'a deleted account'
@@ -25,7 +26,7 @@ const ReportCard = ({ item, act, busy }) => {
   const resolve = (deletePost, ban) => {
     const steps = [
       deletePost && 'delete this post and its files for good',
-      ban && `ban @${author.username}`
+      ban && `ban @${publicUsername(author)}`
     ].filter(Boolean)
     if (steps.length && !window.confirm(`Really ${steps.join(' and ')}?`))
       return
@@ -176,13 +177,13 @@ const Reports = ({ open, resolved, banned }) => {
         {banned.map(account => (
           <li key={account.id} className="report-row">
             <span>
-              @{account.username}: {account.banReason} (
+              @{publicUsername(account)}: {account.banReason} (
               {formatDate(account.bannedAt)})
             </span>
             <button
               disabled={busy}
               onClick={() =>
-                window.confirm(`Unban @${account.username}?`) &&
+                window.confirm(`Unban @${publicUsername(account)}?`) &&
                 act('/api/web/admin/unban', { accountId: account.id })
               }
             >
@@ -214,7 +215,7 @@ export const getServerSideProps = async ({ req, res }) => {
   if (!session?.user.admin || session.user.bannedAt) return { notFound: true }
   res.setHeader('Cache-Control', 'private, no-store')
 
-  const person = { select: { username: true } }
+  const person = { select: { id: true, slackID: true, username: true } }
   const [reports, resolved, banned] = await Promise.all([
     prisma.postReport.findMany({
       where: { resolvedAt: null },
@@ -222,7 +223,9 @@ export const getServerSideProps = async ({ req, res }) => {
       take: 200,
       include: {
         reporter: person,
-        author: { select: { username: true, admin: true, bannedAt: true } }
+        author: {
+          select: { ...person.select, admin: true, bannedAt: true }
+        }
       }
     }),
     prisma.postReport.findMany({
@@ -234,7 +237,7 @@ export const getServerSideProps = async ({ req, res }) => {
     prisma.accounts.findMany({
       where: { bannedAt: { not: null } },
       orderBy: { bannedAt: 'desc' },
-      select: { id: true, username: true, bannedAt: true, banReason: true }
+      select: { ...person.select, bannedAt: true, banReason: true }
     })
   ])
 

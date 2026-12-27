@@ -126,6 +126,7 @@ messages:
     set: Woohoo! Check out your new username at ${this.url}.
     time: Sorry, but you can only update your username every 24 hours.
     short: Seriously?! -_- Your username needs to be AT LEAST 3 characters.
+    email: Your username is public, so it can't be an email address.
     exists: Looks some one already has this username, what are you trying to pull?
   webhook:
     noargs: To add a Scrappy Webhook, type \`/scrappy-setwebhook\` followed by your webhook URL.

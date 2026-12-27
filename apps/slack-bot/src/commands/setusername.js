@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import { t } from "../lib/transcript.js";
 import { getUserRecord } from "../lib/users.js";
+import { hasEmail } from "../lib/public-username.js";
 
 export default async ({ command, respond }) => {
   const { text, user_id } = command;
@@ -15,6 +16,8 @@ export default async ({ command, respond }) => {
     await respond(t("messages.username.noargs"));
   } else if (username.length < 2) {
     await respond(t("messages.username.short"));
+  } else if (hasEmail(username)) {
+    await respond(t("messages.username.email"));
   } else if (exists.length > 0) {
     await respond(t("messages.username.exists"));
   } else {

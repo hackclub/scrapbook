@@ -1,5 +1,6 @@
 import { identicon } from './avatar'
 import { profileAvatar } from './cachet'
+import { publicUsername } from './public-username'
 
 // Keep identity metadata, email, timezone and webhook credentials out of public
 // APIs and Next.js page props, including fields added to Accounts in the future.
@@ -28,6 +29,7 @@ export function publicProfile(profile) {
       profile[key]
     ])
   )
+  if ('username' in result) result.username = publicUsername(profile)
   result.avatar = profileAvatar(profile) || identicon(profile.id)
   return result
 }
