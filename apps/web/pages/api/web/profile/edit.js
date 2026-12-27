@@ -1,6 +1,7 @@
 import { requireServerAuthSession } from '../../../../lib/auth-session'
 import prisma from '../../../../lib/prisma'
 import { profileInput } from '../../../../lib/profile-input'
+import { hasEmail } from '../../../../lib/public-username'
 
 export default async (req, res) => {
   const session = await requireServerAuthSession(req, res)
@@ -16,6 +17,11 @@ export default async (req, res) => {
         'Invalid profile URL or field. CSS must use a raw GitHub HTTPS URL.'
     })
   }
+  if (hasEmail(req.body.username))
+    return res.status(400).json({
+      error: true,
+      message: "Your username is public, so it can't be an email address."
+    })
 
   try {
     const account = await prisma.accounts.update({

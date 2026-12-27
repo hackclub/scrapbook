@@ -1,12 +1,15 @@
-import { map } from 'lodash-es'
 import prisma from '../../lib/prisma'
 import { cacheList } from '../../lib/cache-control'
+import { publicUsername } from '../../lib/public-username'
 
 export const getUsernames = async () => {
   try {
     const usernames = await prisma.accounts
-      .findMany({ where: { bannedAt: null }, select: { username: true } })
-      .then(u => map(u, 'username'))
+      .findMany({
+        where: { bannedAt: null },
+        select: { id: true, slackID: true, username: true }
+      })
+      .then(accounts => accounts.map(publicUsername))
     return usernames
   } catch (err) {
     throw Error(err)

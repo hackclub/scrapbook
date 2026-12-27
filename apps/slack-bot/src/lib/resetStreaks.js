@@ -2,6 +2,7 @@ import { getNow } from "./utils.js";
 import prisma from "./prisma.js";
 import { app } from "../app.js";
 import metrics from "../metrics.js";
+import { publicUsername } from "./public-username.js";
 
 const NOTIFY_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -29,7 +30,7 @@ const resetStreak = async (user) => {
 
   await app.client.chat.postMessage({
     channel: user.slackID,
-    text: `<@${user.slackID}> It's been more than 24 hours since you last posted a Scrapbook update, so I've reset your streak. No worries, though: post something else to start another streak! And the rest of your updates are still available at https://scrapbook.hackclub.com/${user.username} :)`,
+    text: `<@${user.slackID}> It's been more than 24 hours since you last posted a Scrapbook update, so I've reset your streak. No worries, though: post something else to start another streak! And the rest of your updates are still available at https://scrapbook.hackclub.com/${publicUsername(user)} :)`,
   });
 };
 
