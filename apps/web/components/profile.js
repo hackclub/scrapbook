@@ -1,5 +1,6 @@
 import { Optional } from '../components/optional'
 import { Close } from '../components/close'
+import { ProfileExport } from '../components/profile-export'
 import useForm from '../lib/use-form'
 import toast from 'react-hot-toast'
 import { useEffect } from 'react'
@@ -190,6 +191,7 @@ const Profile = ({ closed, setMenuOpen, session }) => {
           >
             Cancel
           </button>
+          <ProfileExport />
         </div>
       </div>
       <div

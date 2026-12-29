@@ -11,3 +11,11 @@ export const hasEmail = (value) =>
 
 export const publicUsername = ({ username, slackID, id }) =>
   hasEmail(username) ? slackID || id || "scrapbooker" : username;
+
+export const hideEmailMentions = (text) =>
+  text
+    .split(/(\s)/)
+    .map((word) =>
+      word.startsWith("@") && isEmail(word.slice(1)) ? "@hidden-email" : word,
+    )
+    .join("");

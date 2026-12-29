@@ -308,3 +308,81 @@ test('slack videos without a real content type are accepted', async () => {
     send.mockRestore()
   }
 })
+
+test('exports list every attachment and mark the ones that are gone', async () => {
+  const { exportFiles } = await import('../apps/slack-bot/src/lib/exports.js')
+  const { default: s3 } = await import('../apps/slack-bot/src/lib/s3.js')
+  const base = 'https://scrapbook.hackclub-assets.com/'
+  const send = spyOn(s3, 'send').mockImplementation(async ({ input }) => {
+    if (input.Key === 'gone.png')
+      throw Object.assign(new Error('gone'), { name: 'NoSuchKey' })
+    return { Body: input.Key }
+  })
+  const profile = { id: 'me', avatar: null, customAudioURL: null }
+  const post = {
+    id: 'p1',
+    text: 'with @friend@example.test',
+    attachments: [base + 'a%20b.PNG', base + 'gone.png'],
+    emojiReactions: [{ emojiTypeName: 'tada', usersReacted: ['U1', 'U2'] }]
+  }
+  try {
+    const files = await Array.fromAsync(exportFiles(profile, [post]))
+    expect(files.map(file => file.name)).toEqual([
+      'attachments/p1-1.png',
+      'export.json'
+    ])
+    expect(files[0].input).toBe('a b.PNG')
+    expect(JSON.parse(files[1].input).posts).toEqual([
+      {
+        id: 'p1',
+        text: 'with @hidden-email',
+        attachments: [
+          { url: base + 'a%20b.PNG', file: 'attachments/p1-1.png' },
+          { url: base + 'gone.png', file: null }
+        ],
+        reactions: [{ emoji: 'tada', count: 2 }]
+      }
+    ])
+
+    send.mockRejectedValue(new Error('storage is down'))
+    await expect(Array.fromAsync(exportFiles(profile, [post]))).rejects.toThrow(
+      'storage is down'
+    )
+  } finally {
+    send.mockRestore()
+  }
+})
+
+test('an export that finishes after its account was deleted is removed', async () => {
+  const { default: prisma } =
+    await import('../apps/slack-bot/src/lib/prisma.js')
+  const { default: s3 } = await import('../apps/slack-bot/src/lib/s3.js')
+  const { processExports } =
+    await import('../apps/slack-bot/src/lib/exports.js')
+  const job = { accountId: 'me', attempts: 0, updatedAt: new Date() }
+  const spies = [
+    spyOn(prisma.profileExport, 'findMany').mockResolvedValue([]),
+    spyOn(prisma.profileExport, 'findFirst').mockResolvedValue(job),
+    spyOn(prisma.profileExport, 'updateMany').mockImplementation(
+      async ({ data }) => ({ count: data.status === 'ready' ? 0 : 1 })
+    ),
+    spyOn(prisma.accounts, 'findUnique').mockResolvedValue({ id: 'me' }),
+    spyOn(prisma.updates, 'findMany').mockResolvedValue([])
+  ]
+  const send = spyOn(s3, 'send').mockResolvedValue({ ETag: 'x' })
+  try {
+    await processExports()
+    expect(
+      send.mock.calls.map(([command]) => [
+        command.constructor.name,
+        command.input.Bucket,
+        command.input.Key
+      ])
+    ).toEqual([
+      ['PutObjectCommand', 'hackclub-scrapbook-exports', 'me.zip'],
+      ['DeleteObjectCommand', 'hackclub-scrapbook-exports', 'me.zip']
+    ])
+  } finally {
+    for (const spy of [...spies, send]) spy.mockRestore()
+  }
+})

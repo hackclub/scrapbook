@@ -2,6 +2,8 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 
 export const BUCKET = "hackclub-scrapbook";
+// has to stay private, exports contain email addresses
+export const EXPORT_BUCKET = "hackclub-scrapbook-exports";
 export const PUBLIC_URL = "https://scrapbook.hackclub-assets.com/";
 
 const s3 = new S3Client({

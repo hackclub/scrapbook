@@ -21,6 +21,7 @@
     "airtable": "0.12.2",
     "body-parser": "2.4.0",
     "bottleneck": "2.19.5",
+    "client-zip": "2.6.0",
     "date-season": "0.0.2",
     "dotenv": "18.0.10",
     "heic-convert": "2.1.0",

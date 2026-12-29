@@ -69,6 +69,7 @@ model Accounts {
   reportsAgainst          PostReport[] @relation("reportAuthor")
   reportsMade             PostReport[] @relation("reporter")
   reportsResolved         PostReport[] @relation("reportResolver")
+  export                  ProfileExport?
 }
 
 model Account {
@@ -163,4 +164,14 @@ model PostReport {
   @@unique([updateId, reporterId])
   @@index([resolvedAt, createdAt])
   @@index([reporterId, createdAt])
+}
+
+model ProfileExport {
+  accountId   String    @id
+  status      String    @default("pending")
+  attempts    Int       @default(0)
+  requestedAt DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  expiresAt   DateTime?
+  account     Accounts  @relation(fields: [accountId], references: [id], onDelete: Cascade)
 }

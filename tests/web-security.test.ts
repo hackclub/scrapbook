@@ -31,6 +31,10 @@ const database = {
   },
   $transaction: mock(async queries => Promise.all(queries)),
   postReport: { updateMany: mock(async () => ({ count: 0 })) },
+  profileExport: {
+    findUnique: mock(async () => null),
+    upsert: mock(async args => args.create)
+  },
   accounts: {
     findUnique: mock(async () => null),
     create: mock(async args => args.data),
@@ -50,7 +54,8 @@ const requireSession = async (req, res) => {
 }
 mock.module('../apps/web/lib/auth-session', () => ({
   requireServerAuthSession: requireSession,
-  requireVerifiedWebUser: requireSession
+  requireVerifiedWebUser: requireSession,
+  getServerAuthSession: async () => currentSession
 }))
 const deletedFiles = mock(async () => 0)
 mock.module('../apps/web/lib/post-files', () => ({
@@ -71,6 +76,8 @@ const { default: streaks } = await import('../apps/web/pages/api/streaks')
 const { getProfile } =
   await import('../apps/web/pages/api/users/[username]/index')
 const { default: rss } = await import('../apps/web/pages/api/rss/[username]')
+const { default: profileExport } =
+  await import('../apps/web/pages/api/web/profile/export')
 const originalFetch = globalThis.fetch
 
 afterEach(() => {
@@ -98,6 +105,11 @@ function response() {
     },
     send(body) {
       return this.json(body)
+    },
+    redirect(code, url) {
+      this.code = code
+      this.url = url
+      return this
     }
   }
 }
@@ -530,4 +542,58 @@ test('a username cannot be changed to an email', async () => {
   await editProfile(request({ body: { username: 'me@example.test' } }), res)
   expect(res.code).toBe(400)
   expect(database.accounts.update).not.toHaveBeenCalled()
+})
+
+test('exports need a session', async () => {
+  for (const method of ['GET', 'POST']) {
+    const res = response()
+    await profileExport(request({ method }), res)
+    expect(res.code).toBe(401)
+  }
+  expect(database.profileExport.findUnique).not.toHaveBeenCalled()
+})
+
+test('an export is only queued when none is running or recent', async () => {
+  currentSession = { user: { id: 'me' } }
+  const later = new Date(Date.now() + 1000 * 60 * 60)
+  const long = new Date(Date.now() - 1000 * 60 * 60 * 48)
+  for (const [job, queued] of [
+    [null, 1],
+    [{ status: 'pending' }, 0],
+    [{ status: 'running' }, 0],
+    [{ status: 'failed' }, 1],
+    [{ status: 'ready', expiresAt: later, updatedAt: new Date() }, 0],
+    [{ status: 'ready', expiresAt: later, updatedAt: long }, 1],
+    [{ status: 'ready', expiresAt: long, updatedAt: long }, 1]
+  ]) {
+    database.profileExport.upsert.mockClear()
+    database.profileExport.findUnique.mockResolvedValueOnce(job)
+    const res = response()
+    await profileExport(request(), res)
+    expect(res.code).toBe(200)
+    expect(database.profileExport.upsert).toHaveBeenCalledTimes(queued)
+  }
+})
+
+test('people can only download their own finished export', async () => {
+  currentSession = { user: { id: 'me' } }
+  const download = request({
+    method: 'GET',
+    query: { download: '', accountId: 'victim' }
+  })
+  database.profileExport.findUnique.mockResolvedValueOnce({ status: 'running' })
+  const early = response()
+  await profileExport(download, early)
+  expect(early.code).toBe(404)
+
+  database.profileExport.findUnique.mockResolvedValueOnce({
+    status: 'ready',
+    expiresAt: new Date(Date.now() + 1000),
+    updatedAt: new Date()
+  })
+  const res = response()
+  await profileExport(download, res)
+  expect(res.code).toBe(302)
+  expect(new URL(res.url).pathname).toEndWith('/me.zip')
+  expect(new URL(res.url).searchParams.get('X-Amz-Expires')).toBe('300')
 })

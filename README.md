@@ -71,3 +71,7 @@ configuration is read at runtime. The Slack bot has its own Dockerfile at
 
 Database migrations are not applied on deploy. Run them against the intended
 database with `bun --bun prisma migrate deploy` in `apps/web`.
+
+Profile exports are built by the bot and stored in the private R2 bucket
+`hackclub-scrapbook-exports`. The R2 token of both apps needs read and write
+access to it, and it must never get a public domain.

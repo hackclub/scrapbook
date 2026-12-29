@@ -2,6 +2,7 @@ import prisma, { must } from "./prisma.js";
 import { app } from "../app.js";
 import { sample } from "./utils.js";
 import { deleteStoredFiles } from "./stored-files.js";
+import { deleteExportFile } from "./exports.js";
 import { hasEmail, publicUsername } from "./public-username.js";
 
 export const getUserRecord = async (userId) => {
@@ -81,37 +82,51 @@ export const getUserRecord = async (userId) => {
 
 // banned people can't be forgotten, that would clear the ban
 export const forgetUser = async (slackID) => {
-  const { account, posts } = await prisma.$transaction(async (tx) => {
-    const account = must(
-      await tx.accounts.findUnique({
-        where: { slackID },
-        select: { id: true, avatar: true, bannedAt: true },
-      }),
-    );
-    if (account?.bannedAt) return { account };
-    const where = {
-      OR: [
-        { accountsSlackID: slackID },
-        ...(account ? [{ accountsID: account.id }] : []),
-      ],
-    };
-    const posts = must(
-      await tx.updates.findMany({
-        where,
-        select: { attachments: true },
-      }),
-    );
-    must(await tx.emojiReactions.deleteMany({ where: { update: where } }));
-    must(await tx.updates.deleteMany({ where }));
-    must(await tx.accounts.deleteMany({ where: { slackID } }));
-    return { account, posts };
-  });
+  const { account, posts, hadExport } = await prisma.$transaction(
+    async (tx) => {
+      const account = must(
+        await tx.accounts.findUnique({
+          where: { slackID },
+          select: { id: true, avatar: true, bannedAt: true },
+        }),
+      );
+      if (account?.bannedAt) return { account };
+      const where = {
+        OR: [
+          { accountsSlackID: slackID },
+          ...(account ? [{ accountsID: account.id }] : []),
+        ],
+      };
+      const posts = must(
+        await tx.updates.findMany({
+          where,
+          select: { attachments: true },
+        }),
+      );
+      must(await tx.emojiReactions.deleteMany({ where: { update: where } }));
+      must(await tx.updates.deleteMany({ where }));
+      const hadExport =
+        account &&
+        must(
+          await tx.profileExport.count({ where: { accountId: account.id } }),
+        );
+      must(await tx.accounts.deleteMany({ where: { slackID } }));
+      return { account, posts, hadExport };
+    },
+  );
   if (account?.bannedAt) return "banned";
 
-  const failed = await deleteStoredFiles([
+  let failed = await deleteStoredFiles([
     account?.avatar,
     ...posts.flatMap((post) => post.attachments),
   ]);
+  if (hadExport)
+    try {
+      await deleteExportFile(account.id);
+    } catch (error) {
+      failed++;
+      console.error("Could not delete export:", error?.message);
+    }
   return failed ? "partial" : "done";
 };
 
