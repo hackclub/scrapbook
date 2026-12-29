@@ -29,7 +29,7 @@
     "@prisma/client": "7.10.1",
     "better-auth": "1.7.32",
     "dotenv": "18.0.10",
-    "emoji-picker-react": "5.4.0",
+    "emoji-picker-react": "5.7.1",
     "github-slugger": "2.0.0",
     "lodash-es": "4.18.1",
     "next": "16.5.3",
@@ -47,6 +47,6 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "prisma": "7.10.1"
+    "prisma": "8.0.1"
   }
 }
